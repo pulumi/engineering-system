@@ -1,0 +1,62 @@
+name: pulumi-bot Slack message
+description: >-
+  Posts a message to a Slack channel, with a link to the workflow run.
+  Repeats within five minutes join one message rather than posting again.
+inputs:
+  token:
+    description: A token from the bot-auth action.
+    required: true
+  channel:
+    description: >-
+      The channel's ID, such as C0123456789: any public channel, or a private one
+      the pulumi-devops app has been invited to.
+    required: true
+  text:
+    description: Slack mrkdwn, up to 3000 characters. The run's log shows it. Mentions in it are shown rather than sent; use ping.
+    required: true
+  ping:
+    description: "`oncall` for @oncall, or a team's slug for its ops group, `@ops-<team>`."
+    required: false
+    default: ""
+  key:
+    description: >-
+      Names what the message is about: later messages with the same key join this one
+      instead of posting again, whatever their text. Without it, only the same text joins.
+    required: false
+    default: ""
+  cooldown-seconds:
+    description: How long after the last repeat another joins it, from 0 to 3600. Five minutes if empty.
+    required: false
+    default: ""
+  url:
+    description: pulumi-bot's address.
+    required: false
+    default: https://devops-bot.corptron9000.pulumi.com
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BOT_TOKEN: ${{ inputs.token }}
+        BOT_URL: ${{ inputs.url }}
+        CHANNEL: ${{ inputs.channel }}
+        TEXT: ${{ inputs.text }}
+        PING: ${{ inputs.ping }}
+        KEY: ${{ inputs.key }}
+        COOLDOWN: ${{ inputs.cooldown-seconds }}
+      run: |
+        set -euo pipefail
+        body=$(jq -n --arg channel "$CHANNEL" --arg text "$TEXT" --arg ping "$PING" --arg key "$KEY" --arg cooldown "$COOLDOWN" \
+          '{$channel, $text}
+            + (if $ping == "" then {} elif $ping == "oncall" then {ping: "oncall"} else {ping: {ops: $ping}} end)
+            + (if $key == "" then {} else {$key} end)
+            + (if $cooldown == "" then {} else {cooldownSeconds: ($cooldown | tonumber)} end)')
+        response=$(mktemp)
+        status=$(curl -sS -o "$response" -w '%{http_code}' -X POST \
+          -H "Authorization: Bearer ${BOT_TOKEN}" -H "Content-Type: application/json" \
+          -d "$body" "${BOT_URL}/slack/messages")
+        if [ "$status" != 202 ]; then
+          echo "::error::pulumi-bot answered ${status}: $(jq -r '.message // .' "$response" 2>/dev/null || cat "$response")"
+          exit 1
+        fi
+        echo "Queued for ${CHANNEL}"
