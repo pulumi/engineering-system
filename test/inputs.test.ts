@@ -16,13 +16,16 @@ function inputs(values: Record<string, string>): GetInput {
 
 const sha = "0123456789abcdef0123456789abcdef01234567";
 
-test("approve-pr sends the number and commit", () => {
+test("approve-pr sends the number and commit, SHA-1 or SHA-256", () => {
   assert.deepEqual(approvalFromInputs(inputs({ "pull-request": "42", commit: sha })), { pullRequest: 42, commit: sha });
+  const sha256 = "9a3b3365c8df4dcb2f8840248ede4ce3d82deda108430a1aa0c04975d1d701c3";
+  assert.deepEqual(approvalFromInputs(inputs({ "pull-request": "42", commit: sha256 })), { pullRequest: 42, commit: sha256 });
 });
 
 test("approve-pr refuses a malformed number or commit", () => {
   assert.throws(() => approvalFromInputs(inputs({ "pull-request": "#42", commit: sha })), /pull-request must be/);
-  assert.throws(() => approvalFromInputs(inputs({ "pull-request": "42", commit: "abc123" })), /full 40-character SHA/);
+  assert.throws(() => approvalFromInputs(inputs({ "pull-request": "42", commit: "abc123" })), /full SHA-1 or SHA-256/);
+  assert.throws(() => approvalFromInputs(inputs({ "pull-request": "42", commit: `${sha}0` })), /full SHA-1 or SHA-256/);
 });
 
 test("slack-message sends only the inputs that were given, keeping the text's whitespace", () => {

@@ -14,8 +14,8 @@ export function approvalFromInputs(getInput: GetInput = core.getInput): Approval
     throw new Error(`pull-request must be a pull request's number, not ${JSON.stringify(pullRequest)}.`);
   }
   const commit = getInput("commit", { required: true });
-  if (!/^[0-9a-f]{40}$/.test(commit)) {
-    throw new Error(`commit must be a full 40-character SHA, not ${JSON.stringify(commit)}.`);
+  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) {
+    throw new Error(`commit must be a full SHA-1 or SHA-256 commit hash, not ${JSON.stringify(commit)}.`);
   }
   return { pullRequest: Number(pullRequest), commit };
 }

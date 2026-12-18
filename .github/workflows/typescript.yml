@@ -44,7 +44,7 @@ jobs:
       id-token: write
     env:
       STUB_URL: http://127.0.0.1:8787
-      SHA: 0123456789abcdef0123456789abcdef01234567
+      SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
