@@ -20587,6 +20587,11 @@ async function postToBot(baseUrl, token, path, body, options, deps) {
   if (response.status !== options.expect) {
     throw new Error(`pulumi-bot answered ${response.status}: ${messageOf(response.body)}`);
   }
+  try {
+    return JSON.parse(response.body);
+  } catch {
+    return void 0;
+  }
 }
 function messageOf(text) {
   try {

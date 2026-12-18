@@ -1,8 +1,7 @@
 name: changie release pull request
 
-# Batches the pending changelog entries into the next version and opens a pull request that
-# releases it, or updates the one already open. Does nothing when no entries are pending. The
-# changie version comes from the calling repository's mise.toml, and paths from its .changie.yaml.
+# Has pulumi-bot open and approve a pull request that releases the pending changelog entries.
+# Callers grant `id-token: write`.
 on:
   workflow_call:
     inputs:
@@ -14,26 +13,12 @@ on:
         description: The branch the pull request comes from. Each run replaces it.
         type: string
         default: changie/release
-      author:
-        description: The release commit's author and committer, as `Name <email>`.
-        type: string
-        default: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
-      auto-merge:
-        description: Turn on auto-merge, with this merge method, or leave it off when empty.
-        type: string
-        default: squash
-    secrets:
-      token:
-        description: >-
-          Pushes the branch and opens the pull request. A pull request that the workflow's own
-          token opens starts no workflows, so its checks never run.
-        required: true
     outputs:
       pull-request:
         description: The pull request's number, or empty when no entries were pending.
         value: ${{ jobs.release-pr.outputs.pull-request }}
       commit:
-        description: The commit the pull request releases, for an approval that names it.
+        description: The commit the pull request releases.
         value: ${{ jobs.release-pr.outputs.commit }}
       version:
         description: The version it releases.
@@ -41,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   release-pr:
@@ -63,7 +49,10 @@ jobs:
       - uses: $/actions/changie-release-pr
         id: release
         with:
-          token: ${{ secrets.token }}
           branch: ${{ inputs.branch }}
-          author: ${{ inputs.author }}
-          auto-merge: ${{ inputs.auto-merge }}
+
+      - if: steps.release.outputs.pull-request != ''
+        uses: $/actions/approve-pr
+        with:
+          pull-request: ${{ steps.release.outputs.pull-request }}
+          commit: ${{ steps.release.outputs.commit }}

@@ -3,7 +3,7 @@ name: pull request
 # This repository's own checks, through the same reusable workflows other repositories call.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
 
 permissions: {}
 
