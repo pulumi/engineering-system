@@ -1,0 +1,49 @@
+name: bundles
+
+# Type checks and tests the actions' TypeScript, then rebuilds their committed bundles and
+# fails if they differ from the source.
+on:
+  pull_request:
+    paths:
+      - actions/**
+      - lib/**
+      - scripts/**
+      - test/**
+      - package.json
+      - package-lock.json
+      - tsconfig.json
+      - mise.toml
+      - .github/workflows/bundles.yml
+
+permissions: {}
+
+concurrency:
+  group: bundles-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node
+          cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      # npm test rebuilds the bundles before testing them.
+      - run: npm test
+      - name: Check the bundles match the source
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain -- actions)" ]; then
+            git status --short -- actions
+            echo "::error::The committed bundles differ from the source: run npm run build and commit the result."
+            exit 1
+          fi

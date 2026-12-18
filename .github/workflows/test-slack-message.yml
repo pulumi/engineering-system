@@ -1,0 +1,64 @@
+name: test slack-message
+
+# Runs slack-message as a caller would, with a real OIDC token, against a stub pulumi-bot,
+# including a refusal that must fail the step.
+on:
+  pull_request:
+    paths:
+      - actions/slack-message/**
+      - .github/actions/stub-bot/**
+      - .github/workflows/test-slack-message.yml
+      - test/stub-bot.ts
+
+permissions: {}
+
+concurrency:
+  group: test-slack-message-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  slack-message:
+    # GitHub gives a pull request from a fork no OIDC token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: stub
+        uses: ./.github/actions/stub-bot
+
+      - uses: ./actions/slack-message
+        with:
+          channel: C1
+          text: "  *indented* mrkdwn"
+          ping: platform
+          key: smoke
+          cooldown-seconds: 0
+          url: ${{ steps.stub.outputs.url }}
+
+      - id: refused
+        continue-on-error: true
+        uses: ./actions/slack-message
+        with:
+          channel: CFORBIDDEN
+          text: refused
+          url: ${{ steps.stub.outputs.url }}
+
+      - name: Check what the stub received
+        env:
+          LOG: ${{ steps.stub.outputs.log }}
+          REFUSED: ${{ steps.refused.outcome }}
+        run: |
+          set -euo pipefail
+          jq -c '.authorization |= (.[:10] + "…")' "$LOG"
+          [ "$REFUSED" = failure ] || { echo "::error::A 403 from pulumi-bot didn't fail the step."; exit 1; }
+          jq -se '
+            length == 2
+            and all(.[]; .authorization | startswith("Bearer ey"))
+            and .[0].body == {channel: "C1", text: "  *indented* mrkdwn", ping: {ops: "platform"}, key: "smoke", cooldownSeconds: 0}
+            and .[1].body.channel == "CFORBIDDEN"' "$LOG"

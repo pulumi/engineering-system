@@ -1,0 +1,51 @@
+name: test approve-pr
+
+# Runs approve-pr as a caller would, with a real OIDC token, against a stub pulumi-bot.
+on:
+  pull_request:
+    paths:
+      - actions/approve-pr/**
+      - .github/actions/stub-bot/**
+      - .github/workflows/test-approve-pr.yml
+      - test/stub-bot.ts
+
+permissions: {}
+
+concurrency:
+  group: test-approve-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  approve-pr:
+    # GitHub gives a pull request from a fork no OIDC token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: stub
+        uses: ./.github/actions/stub-bot
+
+      - uses: ./actions/approve-pr
+        with:
+          pull-request: 7
+          commit: ${{ github.sha }}
+          url: ${{ steps.stub.outputs.url }}
+
+      - name: Check what the stub received
+        env:
+          LOG: ${{ steps.stub.outputs.log }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          jq -c '.authorization |= (.[:10] + "…")' "$LOG"
+          jq -se --arg sha "$SHA" '
+            length == 1
+            and (.[0].authorization | startswith("Bearer ey"))
+            and .[0].path == "/pull-requests/approvals"
+            and .[0].body == {pullRequest: 7, commit: $sha}' "$LOG"

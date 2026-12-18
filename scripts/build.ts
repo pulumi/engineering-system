@@ -13,9 +13,6 @@ for (const { name } of actions) {
     format: "esm",
     // Some dependencies are CommonJS and call require, which an ES module lacks.
     banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
-    // Drops comments and whitespace, which no one reads in a bundle; keeps names, for stack traces.
-    minifyWhitespace: true,
-    minifySyntax: true,
     legalComments: "none",
     logLevel: "warning",
     metafile: true,

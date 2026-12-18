@@ -25,7 +25,16 @@ Each action is a `main.ts` that `npm run build` bundles with its dependencies in
 `action.yml` runs. The runner runs an action as it is at the pinned commit, so the bundles are committed, and CI fails
 if they differ from the source: review the source, not the bundle. Use [`@actions/core`](https://github.com/actions/toolkit/tree/main/packages/core)
 for the runner's protocol; shared code, such as the pulumi-bot client and its retries, is in [`lib/`](lib).
-`npm run check` type-checks and `npm test` tests, with Node from `mise.toml`.
+`npm run check` type-checks and `npm test` rebuilds the bundles and tests them, with Node from `mise.toml`.
+
+Never resolve a conflict in a `dist/` file by hand: resolve the source, take either side of the bundles, and rebuild.
+
+```sh
+git checkout --theirs -- 'actions/*/dist' && npm run build && git add actions
+```
+
+Each action has its own `test-<action>` workflow, which runs it on a runner against a stub pulumi-bot, and the
+`bundles` workflow checks the TypeScript and the bundles. They run only on pull requests that touch what they check.
 
 ## Releasing
 
