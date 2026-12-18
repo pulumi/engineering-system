@@ -1,5 +1,3 @@
-// Runs each action's committed bundle as the runner does, in a fresh node with INPUT_ variables,
-// against a stub pulumi-bot that also hands out OIDC tokens.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

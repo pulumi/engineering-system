@@ -3,7 +3,6 @@ import { defaultRetry, type HttpDeps, type RetryOptions, sendWithRetry } from ".
 
 export const audience = "devops-bot";
 
-// A GitHub OIDC token for pulumi-bot, which identifies the workflow run to it. Masked in logs.
 export async function getBotToken(env: Record<string, string | undefined> = process.env): Promise<string> {
   if (!env.ACTIONS_ID_TOKEN_REQUEST_URL) {
     throw new Error("GitHub offers this job no OIDC token: give it permissions: id-token: write");
@@ -12,7 +11,6 @@ export async function getBotToken(env: Record<string, string | undefined> = proc
 }
 
 export interface PostOptions {
-  // The status that means success; any other fails.
   expect: number;
   // Undefined sends once: only for requests pulumi-bot could act on twice.
   retry?: RetryOptions;

@@ -1,6 +1,5 @@
 import type { HttpDeps, Request, Response } from "../lib/http.ts";
 
-// Answers each request with the next of the given responses; an Error is thrown as a network failure.
 export function stubHttp(...answers: (Response | Error)[]): HttpDeps & { requests: Request[]; sleeps: number[] } {
   const requests: Request[] = [];
   const sleeps: number[] = [];

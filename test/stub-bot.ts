@@ -1,5 +1,3 @@
-// A stand-in for pulumi-bot that records what it's sent. Run directly, it serves on the port given
-// and appends each request to the file given, one JSON object a line.
 import { appendFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -10,7 +8,6 @@ export interface Received {
   body: unknown;
 }
 
-// A Slack message to this channel is refused, to exercise the failure path.
 export const forbiddenChannel = "CFORBIDDEN";
 
 export function startStubBot(port: number, onRequest: (r: Received) => void): Promise<Server & { url: string }> {
@@ -32,7 +29,6 @@ export function startStubBot(port: number, onRequest: (r: Received) => void): Pr
   });
 }
 
-// Also stands in for GitHub's OIDC token endpoint, for tests that run an action off a runner.
 export const stubOidcToken = "stub-oidc-token";
 
 function respond(path: string, body: unknown): [number, unknown] {

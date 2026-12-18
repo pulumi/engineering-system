@@ -54,7 +54,6 @@ test("worstCaseMs counts every timeout and the longest possible waits", () => {
   assert.equal(worstCaseMs({ attempts: 3, delayMs: 100, timeoutMs: 1000, maxRetryAfterMs: 150 }), 3000 + 150 + 200);
 });
 
-// A server whose first answer is a 503 header and part of a body, then nothing more; the second is whole.
 async function truncatingServer(ending: "stall" | "reset"): Promise<{ url: string; requests: () => number; close: () => void }> {
   let requests = 0;
   const server = createServer((_req, res) => {

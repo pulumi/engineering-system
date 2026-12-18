@@ -4,7 +4,6 @@ import { approvalFromInputs } from "../actions/approve-pr/main.ts";
 import { messageFromInputs, retryFor } from "../actions/slack-message/main.ts";
 import type { GetInput } from "../lib/run.ts";
 
-// Like core.getInput over the given values, without the runner's environment.
 function inputs(values: Record<string, string>): GetInput {
   return (name, options) => {
     const value = values[name] ?? "";

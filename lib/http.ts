@@ -1,13 +1,9 @@
 import { HttpClient, type HttpClientResponse } from "@actions/http-client";
 
 export interface RetryOptions {
-  // Total attempts, the first included.
   attempts: number;
-  // The wait before the second attempt; each later wait doubles it.
   delayMs: number;
-  // How long one attempt may take, its response body included.
   timeoutMs: number;
-  // The longest wait a server's Retry-After can ask for.
   maxRetryAfterMs: number;
 }
 
@@ -41,7 +37,6 @@ export interface HttpDeps {
   sleep: (ms: number) => Promise<void>;
 }
 
-// HttpClient rather than fetch, for the runner's proxy settings (HTTPS_PROXY, NO_PROXY), which fetch ignores.
 export const realHttp: HttpDeps = {
   send: async ({ method, url, headers, body }, signal) => {
     const client = new HttpClient("pulumi-engineering-system", [], { allowRetries: false });
