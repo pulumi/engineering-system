@@ -1,0 +1,20 @@
+name: changelog
+
+# Requires a changelog update on each pull request, unless it has the skip label or its base
+# branch has no CHANGELOG.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changelog:
+    name: Update Changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: $/actions/changelog-check

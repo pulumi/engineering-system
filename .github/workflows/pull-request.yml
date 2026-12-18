@@ -20,8 +20,3 @@ jobs:
     uses: ./.github/workflows/lint-zizmor.yml
     permissions:
       contents: read
-  changelog:
-    uses: ./.github/workflows/changie-check.yml
-    permissions:
-      contents: read
-      pull-requests: read

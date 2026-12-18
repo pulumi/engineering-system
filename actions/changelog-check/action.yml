@@ -1,0 +1,26 @@
+name: changelog check
+description: >-
+  Fails a pull request that doesn't update the changelog, unless it has the
+  skip label or its base branch has no CHANGELOG.md. Changing CHANGELOG.md
+  counts, and so does adding an entry to a pending folder. Supports changie,
+  whose configuration sets the folder.
+inputs:
+  skip-label:
+    description: The label that marks a pull request as needing no entry. Re-run the check after adding it.
+    required: false
+    default: impact/no-changelog-required
+  default-folders:
+    description: >-
+      Folders that hold pending entries, one per line, where no changelog
+      tool's configuration sets one.
+    required: false
+    default: |
+      .changes/unreleased/
+      changelog/pending/
+  token:
+    description: A token that can read the repository's contents and pull requests.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: node24
+  main: dist/index.mjs
