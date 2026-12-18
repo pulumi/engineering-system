@@ -20473,6 +20473,9 @@ function debug(message) {
 function error(message, properties = {}) {
   issueCommand("error", toCommandProperties(properties), message instanceof Error ? message.toString() : message);
 }
+function warning(message, properties = {}) {
+  issueCommand("warning", toCommandProperties(properties), message instanceof Error ? message.toString() : message);
+}
 function info(message) {
   process.stdout.write(message + os3.EOL);
 }
@@ -20484,6 +20487,9 @@ function getIDToken(aud) {
 
 // lib/http.ts
 var defaultRetry = { attempts: 5, delayMs: 2e3, timeoutMs: 3e4, maxRetryAfterMs: 3e4 };
+function backoffMs(retry, attempt) {
+  return retry.delayMs * 2 ** (attempt - 1);
+}
 var realHttp = {
   send: async ({ method, url, headers, body }, signal) => {
     const client = new HttpClient("pulumi-engineering-system", [], { allowRetries: false });
@@ -20523,7 +20529,7 @@ async function sendWithRetry(request, retry = defaultRetry, deps = realHttp) {
   const host = new URL(request.url).host;
   let lastError;
   for (let attempt = 1; attempt <= retry.attempts; attempt++) {
-    let wait = retry.delayMs * 2 ** (attempt - 1);
+    let wait = backoffMs(retry, attempt);
     try {
       const response = await sendBefore(deps, request, retry.timeoutMs);
       if (!isTransient(response.status) || attempt === retry.attempts) {
@@ -20537,7 +20543,7 @@ async function sendWithRetry(request, retry = defaultRetry, deps = realHttp) {
         break;
       }
     }
-    console.log(`Attempt ${attempt} of ${retry.attempts} to reach ${host} failed (${describe(lastError)}); retrying in ${wait / 1e3}s.`);
+    warning(`Attempt ${attempt} of ${retry.attempts} to reach ${host} failed (${describe(lastError)}); retrying in ${wait / 1e3}s.`);
     await deps.sleep(wait);
   }
   throw new Error(`Could not reach ${host}: ${describe(lastError)}`);

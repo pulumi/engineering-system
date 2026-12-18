@@ -1,8 +1,9 @@
 import * as core from "@actions/core";
 import { defaultRetry, type HttpDeps, type RetryOptions, sendWithRetry } from "./http.ts";
 
-export const audience = "devops-bot";
+const audience = "devops-bot";
 
+// env is only consulted for the precheck; core.getIDToken reads process.env.
 export async function getBotToken(env: Record<string, string | undefined> = process.env): Promise<string> {
   if (!env.ACTIONS_ID_TOKEN_REQUEST_URL) {
     throw new Error("GitHub offers this job no OIDC token: give it permissions: id-token: write");

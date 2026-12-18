@@ -12,6 +12,7 @@ export interface SlackMessage {
 }
 
 export function messageFromInputs(getInput: GetInput = core.getInput): SlackMessage {
+  // getInput checks required before trimming, so it would accept whitespace-only text.
   const text = getInput("text", { trimWhitespace: false });
   if (text.trim() === "") {
     throw new Error("Input required and not supplied: text");

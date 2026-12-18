@@ -1,7 +1,7 @@
-import type { HttpDeps, Request, Response } from "../lib/http.ts";
+import type { HttpDeps, HttpRequest, HttpResponse } from "../lib/http.ts";
 
-export function stubHttp(...answers: (Response | Error)[]): HttpDeps & { requests: Request[]; sleeps: number[] } {
-  const requests: Request[] = [];
+export function stubHttp(...answers: (HttpResponse | Error)[]): HttpDeps & { requests: HttpRequest[]; sleeps: number[] } {
+  const requests: HttpRequest[] = [];
   const sleeps: number[] = [];
   return {
     requests,
@@ -23,6 +23,6 @@ export function stubHttp(...answers: (Response | Error)[]): HttpDeps & { request
   };
 }
 
-export function reply(status: number, body: unknown = {}, retryAfter?: string): Response {
+export function reply(status: number, body: unknown = {}, retryAfter?: string): HttpResponse {
   return { status, retryAfter, body: JSON.stringify(body) };
 }

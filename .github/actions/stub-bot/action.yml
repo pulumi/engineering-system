@@ -22,10 +22,11 @@ runs:
       run: |
         set -euo pipefail
         log="$RUNNER_TEMP/stub-bot.jsonl"
-        nohup node test/stub-bot.ts 8787 "$log" > "$RUNNER_TEMP/stub-bot.out" 2>&1 &
+        port=8787
+        nohup node test/stub-bot.ts "$port" "$log" > "$RUNNER_TEMP/stub-bot.out" 2>&1 &
         for _ in $(seq 50); do
           if grep -q listening "$RUNNER_TEMP/stub-bot.out"; then
-            { echo "url=http://127.0.0.1:8787"; echo "log=$log"; } >> "$GITHUB_OUTPUT"
+            { echo "url=http://127.0.0.1:$port"; echo "log=$log"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           sleep 0.1

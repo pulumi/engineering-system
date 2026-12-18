@@ -59,4 +59,5 @@ test("slack-message retries only when the cooldown outlasts every retry", () => 
   assert.equal(retryFor({ ...message, cooldownSeconds: 0 }), undefined);
   assert.equal(retryFor({ ...message, cooldownSeconds: 30 }), undefined);
   assert.equal(retryFor({ ...message, cooldownSeconds: 150 }), undefined);
+  assert.notEqual(retryFor({ ...message, cooldownSeconds: 151 }), undefined);
 });

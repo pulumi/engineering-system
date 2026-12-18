@@ -34,6 +34,7 @@ export const stubOidcToken = "stub-oidc-token";
 function respond(path: string, body: unknown): [number, unknown] {
   const url = new URL(path, "http://stub");
   if (url.pathname === "/oidc") {
+    // Must match audience in lib/bot.ts; the stub runs without node_modules, so it can't import it.
     return url.searchParams.get("audience") === "devops-bot" ? [200, { value: stubOidcToken }] : [400, {}];
   }
   if (path === "/pull-requests/approvals") {

@@ -1,5 +1,5 @@
 {
-  // Type checking only: the runner's Node runs the .ts files as they are, by erasing their types.
+  // Type checking only: esbuild bundles the actions (npm run build), and Node runs the scripts and tests by erasing types.
   "compilerOptions": {
     "noEmit": true,
     "target": "es2024",

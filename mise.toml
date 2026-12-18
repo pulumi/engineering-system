@@ -1,7 +1,7 @@
 [tools]
 actionlint = "1.7.12"
 changie = "1.27.0"
-# The runner's own Node for `using: node24` actions, which run on it with no build step.
+# Node for building and testing the actions; the runner runs their bundles on its own node24.
 node = "24.24.0"
 shellcheck = "0.12.0"
 zizmor = "1.33.1"

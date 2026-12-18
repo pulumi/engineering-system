@@ -1,3 +1,4 @@
+import * as core from "@actions/core";
 import { HttpClient, type HttpClientResponse } from "@actions/http-client";
 
 export interface RetryOptions {
@@ -9,23 +10,27 @@ export interface RetryOptions {
 
 export const defaultRetry: RetryOptions = { attempts: 5, delayMs: 2_000, timeoutMs: 30_000, maxRetryAfterMs: 30_000 };
 
+function backoffMs(retry: RetryOptions, attempt: number): number {
+  return retry.delayMs * 2 ** (attempt - 1);
+}
+
 // The longest sendWithRetry can take before giving up.
 export function worstCaseMs(retry: RetryOptions): number {
   let total = retry.attempts * retry.timeoutMs;
   for (let attempt = 1; attempt < retry.attempts; attempt++) {
-    total += Math.max(retry.delayMs * 2 ** (attempt - 1), retry.maxRetryAfterMs);
+    total += Math.max(backoffMs(retry, attempt), retry.maxRetryAfterMs);
   }
   return total;
 }
 
-export interface Request {
+export interface HttpRequest {
   method: string;
   url: string;
   headers: Record<string, string>;
   body: string | null;
 }
 
-export interface Response {
+export interface HttpResponse {
   status: number;
   retryAfter: string | undefined;
   body: string;
@@ -33,7 +38,7 @@ export interface Response {
 
 export interface HttpDeps {
   // Should stop the request when signal aborts; sendWithRetry stops waiting for it either way.
-  send: (request: Request, signal: AbortSignal) => Promise<Response>;
+  send: (request: HttpRequest, signal: AbortSignal) => Promise<HttpResponse>;
   sleep: (ms: number) => Promise<void>;
 }
 
@@ -64,12 +69,12 @@ function isTransient(status: number): boolean {
 }
 
 // Seconds, as most servers send it; an HTTP date is rare enough to ignore.
-function retryAfterMs(response: Response, retry: RetryOptions): number | undefined {
+function retryAfterMs(response: HttpResponse, retry: RetryOptions): number | undefined {
   const seconds = Number(response.retryAfter);
   return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, retry.maxRetryAfterMs) : undefined;
 }
 
-function sendBefore(deps: HttpDeps, request: Request, timeoutMs: number): Promise<Response> {
+function sendBefore(deps: HttpDeps, request: HttpRequest, timeoutMs: number): Promise<HttpResponse> {
   const signal = AbortSignal.timeout(timeoutMs);
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(new Error(`no complete response within ${timeoutMs / 1000}s`));
@@ -84,14 +89,14 @@ function sendBefore(deps: HttpDeps, request: Request, timeoutMs: number): Promis
 // Sends a request, retrying network errors, timeouts and transient statuses. Any other status is
 // returned for the caller to judge. Retry only requests the server can safely receive twice.
 export async function sendWithRetry(
-  request: Request,
+  request: HttpRequest,
   retry: RetryOptions = defaultRetry,
   deps: HttpDeps = realHttp,
-): Promise<Response> {
+): Promise<HttpResponse> {
   const host = new URL(request.url).host;
   let lastError: unknown;
   for (let attempt = 1; attempt <= retry.attempts; attempt++) {
-    let wait = retry.delayMs * 2 ** (attempt - 1);
+    let wait = backoffMs(retry, attempt);
     try {
       const response = await sendBefore(deps, request, retry.timeoutMs);
       if (!isTransient(response.status) || attempt === retry.attempts) {
@@ -105,7 +110,7 @@ export async function sendWithRetry(
         break;
       }
     }
-    console.log(`Attempt ${attempt} of ${retry.attempts} to reach ${host} failed (${describe(lastError)}); retrying in ${wait / 1000}s.`);
+    core.warning(`Attempt ${attempt} of ${retry.attempts} to reach ${host} failed (${describe(lastError)}); retrying in ${wait / 1000}s.`);
     await deps.sleep(wait);
   }
   throw new Error(`Could not reach ${host}: ${describe(lastError)}`);
