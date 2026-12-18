@@ -1,0 +1,69 @@
+name: changie release pull request
+
+# Batches the pending changelog entries into the next version and opens a pull request that
+# releases it, or updates the one already open. Does nothing when no entries are pending. The
+# changie version comes from the calling repository's mise.toml, and paths from its .changie.yaml.
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: The runner label to use, such as a self-hosted pool.
+        type: string
+        default: ubuntu-latest
+      branch:
+        description: The branch the pull request comes from. Each run replaces it.
+        type: string
+        default: changie/release
+      author:
+        description: The release commit's author and committer, as `Name <email>`.
+        type: string
+        default: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+      auto-merge:
+        description: Turn on auto-merge, with this merge method, or leave it off when empty.
+        type: string
+        default: squash
+    secrets:
+      token:
+        description: >-
+          Pushes the branch and opens the pull request. A pull request that the workflow's own
+          token opens starts no workflows, so its checks never run.
+        required: true
+    outputs:
+      pull-request:
+        description: The pull request's number, or empty when no entries were pending.
+        value: ${{ jobs.release-pr.outputs.pull-request }}
+      commit:
+        description: The commit the pull request releases, for an approval that names it.
+        value: ${{ jobs.release-pr.outputs.commit }}
+      version:
+        description: The version it releases.
+        value: ${{ jobs.release-pr.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  release-pr:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    outputs:
+      pull-request: ${{ steps.release.outputs.pull-request }}
+      commit: ${{ steps.release.outputs.commit }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: changie
+          cache: false
+
+      - uses: $/actions/changie-release-pr
+        id: release
+        with:
+          token: ${{ secrets.token }}
+          branch: ${{ inputs.branch }}
+          author: ${{ inputs.author }}
+          auto-merge: ${{ inputs.auto-merge }}
