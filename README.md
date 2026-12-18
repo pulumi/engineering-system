@@ -41,3 +41,5 @@ Each action has its own `test-<action>` workflow, which runs it on a runner agai
 Each pull request adds a changelog entry with `changie new`, or is labeled `impact/no-changelog-required`. To release,
 run `changie batch auto && changie merge` on a branch and open a pull request. Merging it tags the new version and
 publishes its release.
+
+Renovate's pull requests add their own Dependencies entries.

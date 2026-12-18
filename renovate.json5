@@ -1,0 +1,38 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["github>pulumi/renovate-config//default.json5"],
+
+  dependencyDashboard: false,
+  dependencyDashboardApproval: false,
+  automerge: true,
+  // Waits for every check that ran, including the path-filtered ones that can't be required.
+  platformAutomerge: false,
+
+  lockFileMaintenance: {
+    enabled: true,
+    minimumReleaseAgeBehaviour: "timestamp-optional",
+  },
+  npm: {
+    npmrc: "min-release-age=3",
+    npmrcMerge: false,
+  },
+  constraints: {
+    node: "^24",
+    npm: "^11.21.3",
+  },
+
+  postUpgradeTasks: {
+    commands: ["make renovate"],
+    executionMode: "branch",
+    installTools: { mise: {} },
+    dataFileTemplate: '[{{#each upgrades}}{"depName": "{{{depName}}}", "updateType": "{{{updateType}}}", "newValue": "{{{newValue}}}", "newVersion": "{{{newVersion}}}", "newDigestShort": "{{{newDigestShort}}}"}{{#unless @last}},{{/unless}}{{/each}}]',
+  },
+
+  packageRules: [
+    {
+      // The actions declare `using: node24`.
+      matchDepNames: ["node", "@types/node"],
+      allowedVersions: "<25",
+    },
+  ],
+}

@@ -1,5 +1,0 @@
-kind: Breaking Changes
-body: '`approve-pr` and `slack-message` get their own OIDC token, so `bot-auth` and their `token` inputs are gone: drop the `bot-auth` step and the `token` input, and keep `permissions: id-token: write` on the job. Both run on the runner''s `node24`, so self-hosted runners need a release that has it, and no longer need `jq` or `curl`. `slack-message` now retries network errors, timeouts and 408, 429 and 5xx responses when its cooldown is over 150 seconds, the default included, and `approve-pr` retries them with exponential backoff, honouring Retry-After, instead of a fixed 10 seconds. `url` must now be https (except for localhost), and `cooldown-seconds` a whole number.'
-time: 2026-12-17T20:40:59.774041-05:00
-custom:
-    PR: "5"
