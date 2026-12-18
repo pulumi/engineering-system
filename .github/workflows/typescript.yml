@@ -1,0 +1,113 @@
+name: typescript
+
+# Checks this repository's own actions: type checks and tests them, then runs each one on a
+# runner as a caller would, against a stub pulumi-bot. Called from pull-request.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node
+          cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+
+  actions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # For bot-auth, and for the actions that get their own token. A fork's pull request gets none.
+      id-token: write
+    env:
+      STUB_URL: http://127.0.0.1:8787
+      SHA: 0123456789abcdef0123456789abcdef01234567
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The actions run on the runner's own node24; the stub needs a node of its own.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node
+          cache: false
+      - name: Start a stub pulumi-bot
+        run: |
+          set -euo pipefail
+          nohup node test/stub-bot.ts 8787 "$RUNNER_TEMP/stub-bot.jsonl" > "$RUNNER_TEMP/stub-bot.out" 2>&1 &
+          for _ in $(seq 50); do
+            if grep -q listening "$RUNNER_TEMP/stub-bot.out"; then exit 0; fi
+            sleep 0.1
+          done
+          cat "$RUNNER_TEMP/stub-bot.out"
+          exit 1
+
+      - id: auth
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: ./actions/bot-auth
+
+      - uses: ./actions/approve-pr
+        with:
+          token: ${{ steps.auth.outputs.token || 'stub-token' }}
+          pull-request: 7
+          commit: ${{ env.SHA }}
+          url: ${{ env.STUB_URL }}
+
+      - uses: ./actions/slack-message
+        with:
+          token: stub-token
+          channel: C1
+          text: "  *indented* mrkdwn"
+          ping: platform
+          key: smoke
+          cooldown-seconds: 0
+          url: ${{ env.STUB_URL }}
+
+      - id: refused
+        continue-on-error: true
+        uses: ./actions/slack-message
+        with:
+          token: stub-token
+          channel: CFORBIDDEN
+          text: refused
+          url: ${{ env.STUB_URL }}
+
+      # Gets its own token from GitHub's OIDC.
+      - if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: ./actions/slack-message
+        with:
+          channel: C2
+          text: own token
+          url: ${{ env.STUB_URL }}
+
+      - name: Check what the stub received
+        env:
+          REFUSED: ${{ steps.refused.outcome }}
+          GOT_TOKEN: ${{ steps.auth.outputs.token != '' }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          set -euo pipefail
+          cat "$RUNNER_TEMP/stub-bot.jsonl"
+          [ "$REFUSED" = failure ] || { echo "::error::A 403 from pulumi-bot didn't fail the step."; exit 1; }
+          [ "$SAME_REPO" != true ] || [ "$GOT_TOKEN" = true ] || { echo "::error::bot-auth gave no token."; exit 1; }
+          jq -se --arg sha "$SHA" --argjson same "$SAME_REPO" '
+            length == (if $same then 4 else 3 end)
+            and .[0].path == "/pull-requests/approvals" and .[0].body == {pullRequest: 7, commit: $sha}
+            and .[1].path == "/slack/messages"
+            and .[1].body == {channel: "C1", text: "  *indented* mrkdwn", ping: {ops: "platform"}, key: "smoke", cooldownSeconds: 0}
+            and .[1].authorization == "Bearer stub-token"
+            and .[2].body.channel == "CFORBIDDEN"
+            and (if $same then .[3].body.channel == "C2" and (.[3].authorization | startswith("Bearer ey")) else true end)' "$RUNNER_TEMP/stub-bot.jsonl"

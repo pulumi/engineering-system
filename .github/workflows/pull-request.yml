@@ -20,6 +20,11 @@ jobs:
     uses: ./.github/workflows/lint-zizmor.yml
     permissions:
       contents: read
+  typescript:
+    uses: ./.github/workflows/typescript.yml
+    permissions:
+      contents: read
+      id-token: write
   changelog:
     uses: ./.github/workflows/changie-check.yml
     permissions:

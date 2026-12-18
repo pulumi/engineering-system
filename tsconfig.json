@@ -1,0 +1,17 @@
+{
+  // Type checking only: the runner's Node runs the .ts files as they are, by erasing their types.
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "es2024",
+    "module": "nodenext",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
+  },
+  "include": ["actions/**/*.ts", "lib/**/*.ts", "test/**/*.ts"]
+}

@@ -1,0 +1,3 @@
+kind: Improvements
+body: The pulumi-bot actions are TypeScript with no build step, sharing one client that retries every request pulumi-bot can safely receive twice and no longer needs `jq` or `curl` on the runner. `approve-pr` and `slack-message` get their own token when the `token` input is left out, so `bot-auth` is needed only to share one token across steps.
+time: 2026-12-17T20:40:59.774041-05:00

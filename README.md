@@ -19,6 +19,14 @@ Pin to a release's full commit SHA, with its version in a comment after it. Each
 such as `v1`, but we don't recommend pinning to it: tags can move, so what runs can change without a pull request. The
 tag helps tools like Renovate keep your pins current. [`CHANGELOG.md`](CHANGELOG.md) says what each release changed.
 
+## Writing actions
+
+Actions are TypeScript run by the runner's own Node (`using: node24`, `main: main.ts`), which strips the types as it
+loads them: there is no build step and no bundled `dist/`, so what runs is the source you review. That allows only
+[erasable syntax](https://nodejs.org/api/typescript.html#type-stripping) and no npm packages at run time; shared code,
+such as retries and the runner protocol, is in [`lib/`](lib). `npm run check` type-checks and `npm test` tests, with
+Node from `mise.toml`.
+
 ## Releasing
 
 Each pull request adds a changelog entry with `changie new`, or is labeled `impact/no-changelog-required`. To release,

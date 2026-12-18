@@ -1,22 +1,11 @@
 name: pulumi-bot auth
 description: >-
-  Gets the token the other pulumi-bot actions need. The job needs `permissions: id-token: write`.
+  Gets a token for the other pulumi-bot actions. They get their own when you leave out
+  their token input, so you need this only to share one token across steps. The job
+  needs `permissions: id-token: write`.
 outputs:
   token:
     description: The token, masked in logs. It expires in minutes, so get it in the job that uses it.
-    value: ${{ steps.token.outputs.token }}
 runs:
-  using: composite
-  steps:
-    - id: token
-      shell: bash
-      run: |
-        set -euo pipefail
-        if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
-          echo "::error::GitHub offers this job no OIDC token: give it permissions: id-token: write"
-          exit 1
-        fi
-        token=$(curl -sSf -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-          "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=devops-bot" | jq -er .value)
-        echo "::add-mask::${token}"
-        echo "token=${token}" >> "$GITHUB_OUTPUT"
+  using: node24
+  main: main.ts
