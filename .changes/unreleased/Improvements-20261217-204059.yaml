@@ -1,0 +1,5 @@
+kind: Improvements
+body: 'Give `approve-pr` and `slack-message` their own OIDC token, replacing `bot-auth` and their `token` inputs, which no other repository uses yet'
+time: 2026-12-17T20:40:59.774041-05:00
+custom:
+    PR: "5"

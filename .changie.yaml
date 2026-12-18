@@ -13,6 +13,8 @@ kinds:
     auto: minor
   - label: Bug Fixes
     auto: patch
+  - label: Dependencies
+    auto: patch
 custom:
   - key: PR
     label: Pull request number
