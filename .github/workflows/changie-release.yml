@@ -1,0 +1,45 @@
+name: changie release
+
+# Tags and publishes the latest version in the changelog, unless it is already released. Call
+# it when the changelog changes on the default branch. The changie version comes from the
+# calling repository's mise.toml, and paths from its .changie.yaml.
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: The runner label to use, such as a self-hosted pool.
+        type: string
+        default: ubuntu-latest
+
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: changie
+          cache: false
+
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          version=$(changie latest)
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "$version is already released."
+            exit 0
+          fi
+          notes="$(yq '.changesDir' .changie.yaml)/$version.$(yq '.versionExt' .changie.yaml)"
+          gh release create "$version" --target "$COMMIT" --title "$version" --notes-file "$notes"
+          echo "Released $version at $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"

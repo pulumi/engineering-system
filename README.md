@@ -1,9 +1,25 @@
 # engineering-system
 
+[![release](https://github.com/pulumi/engineering-system/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/pulumi/engineering-system/actions/workflows/release.yml)
+
 Actions, workflows and other tooling that Pulumi's repositories share, maintained by the Engineering System team. Not
 supported for outside use.
 
 ## Getting started
 
-Actions are in [`actions/`](actions), and each one's `action.yml` describes what it does and the inputs it takes. Pin to
-a full commit SHA, never a branch.
+Actions are in [`actions/`](actions), and each one's `action.yml` describes what it does and the inputs it takes.
+Reusable workflows are in [`.github/workflows`](.github/workflows):
+[`lint-actionlint`](.github/workflows/lint-actionlint.yml) and [`lint-zizmor`](.github/workflows/lint-zizmor.yml) for
+workflows and actions, and [`changie-check`](.github/workflows/changie-check.yml) and
+[`changie-release`](.github/workflows/changie-release.yml) for changelogs and releases. They take tool versions from
+your repository's `mise.toml` and paths from its `.changie.yaml`. This repository's own
+[`pull-request`](.github/workflows/pull-request.yml) and [`release`](.github/workflows/release.yml) workflows use them.
+
+Pin to a release's full commit SHA, with its version in a comment after it, never a branch or tag.
+[`CHANGELOG.md`](CHANGELOG.md) says what each release changed.
+
+## Releasing
+
+Each pull request adds a changelog entry with `changie new`, or is labeled `impact/no-changelog-required`. To release,
+run `changie batch auto && changie merge` on a branch and open a pull request. Merging it tags the new version and
+publishes its release.

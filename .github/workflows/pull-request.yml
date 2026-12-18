@@ -1,0 +1,27 @@
+name: pull request
+
+# This repository's own checks, through the same reusable workflows other repositories call.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  actionlint:
+    uses: ./.github/workflows/lint-actionlint.yml
+    permissions:
+      contents: read
+  zizmor:
+    uses: ./.github/workflows/lint-zizmor.yml
+    permissions:
+      contents: read
+  changelog:
+    uses: ./.github/workflows/changie-check.yml
+    permissions:
+      contents: read
+      pull-requests: read

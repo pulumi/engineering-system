@@ -1,0 +1,19 @@
+name: release
+
+# This repository's own releases, through the same reusable workflow other repositories call.
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/changie-release.yml
+    permissions:
+      contents: write

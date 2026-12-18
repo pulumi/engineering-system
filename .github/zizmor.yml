@@ -1,0 +1,4 @@
+rules:
+  # It suggests `uses: $/...` for this repository's own workflows, which actionlint rejects.
+  self-repository:
+    disable: true
