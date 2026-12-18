@@ -79,6 +79,9 @@ test("gatherFacts reads the base branch, current labels and every page of files"
       if (path.endsWith("&page=2")) return page(3, 100);
       throw new Error(`unexpected ${path}`);
     },
+    send: async () => {
+      throw new Error("unexpected send");
+    },
   };
   const f = await gatherFacts(github, { repository: "o/r", number: 7, baseRef: "release/1.x" });
   assert.equal(f.baseHasChangelog, true);

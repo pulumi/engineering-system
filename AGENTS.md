@@ -25,6 +25,12 @@ A good template gives its consumers choice. When an action or workflow depends o
 such as the runner, a tool's version or a label, make it an input with a sensible default rather than a documented
 requirement, so each consumer can pin or upgrade on its own schedule.
 
+## Where new work goes
+
+Logic goes in a TypeScript action under `actions/`, with tests, sharing what it can through `lib/`. Workflows stay
+thin: check out, set up tools, and call actions. A line or two of shell is fine as glue, but once a step branches,
+calls an API or handles errors, move it into an action.
+
 ## Writing
 
 - Don't mention systems or requirements outside this repository's control, in code, comments, docs or changelog

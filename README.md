@@ -33,8 +33,9 @@ Each action has its own `test-<action>` workflow, which runs it on a runner agai
 
 ## Releasing
 
-Each pull request adds a changelog entry with `changie new`, or is labeled `impact/no-changelog-required`. To release,
-run `changie batch auto && changie merge` on a branch and open a pull request. Merging it tags the new version and
+Each pull request adds a changelog entry with `changie new`, or is labeled `impact/no-changelog-required`. Each weekday
+morning, [`release-pr`](.github/workflows/release-pr.yml) batches any pending entries into a release pull request, or
+updates the one already open. Run it by hand to release sooner. Merging the pull request tags the new version and
 publishes its release.
 
 Renovate's pull requests add their own Dependencies entries.

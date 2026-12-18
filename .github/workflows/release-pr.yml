@@ -1,0 +1,23 @@
+name: release pull request
+
+# Opens this repository's release pull request each weekday morning when entries are pending,
+# through the same reusable workflow other repositories call. Run it by hand to release sooner.
+on:
+  schedule:
+    - cron: "0 15 * * 1-5"
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency: release-pr
+
+jobs:
+  release-pr:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/changie-release-pr.yml
+    permissions:
+      contents: read
+    with:
+      auto-merge: ""
+    secrets:
+      token: ${{ secrets.PULUMI_BOT_TOKEN }}

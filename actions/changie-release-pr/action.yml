@@ -1,0 +1,38 @@
+name: changie release pull request
+description: >-
+  Batches the pending changelog entries into the next version, and opens a pull
+  request that releases it or updates the one already open. Does nothing when
+  no entries are pending. Needs changie and git, and a checkout of the branch
+  to release from.
+inputs:
+  token:
+    description: >-
+      Pushes the branch and opens the pull request. A pull request that the
+      workflow's own token opens starts no workflows, so its checks never run.
+    required: true
+  branch:
+    description: The branch the pull request comes from. Each run replaces it.
+    required: false
+    default: changie/release
+  base:
+    description: The branch the pull request releases into.
+    required: false
+    default: ${{ github.ref_name }}
+  author:
+    description: The release commit's author and committer, as `Name <email>`.
+    required: false
+    default: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+  auto-merge:
+    description: Turn on auto-merge with this method, merge, squash or rebase, or leave it off when empty.
+    required: false
+    default: squash
+outputs:
+  pull-request:
+    description: The pull request's number, or empty when no entries were pending.
+  commit:
+    description: The commit the pull request releases, for an approval that names it.
+  version:
+    description: The version it releases.
+runs:
+  using: node24
+  main: dist/index.mjs
