@@ -1,13 +1,9 @@
 name: pulumi-bot approve
 description: >-
   Approves a pull request your workflow opened. Works only for workflows and
-  pull requests that pulumi-bot is set up to approve. Without a token input,
-  the job needs `permissions: id-token: write`.
+  pull requests that pulumi-bot is set up to approve. The job needs
+  `permissions: id-token: write`.
 inputs:
-  token:
-    description: A token from the bot-auth action. Leave it out to have this action get one.
-    required: false
-    default: ""
   pull-request:
     description: The pull request's number, in the repository the workflow runs in.
     required: true
@@ -20,4 +16,4 @@ inputs:
     default: https://devops-bot.corptron9000.pulumi.com
 runs:
   using: node24
-  main: main.ts
+  main: dist/index.mjs

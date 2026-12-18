@@ -21,11 +21,11 @@ tag helps tools like Renovate keep your pins current. [`CHANGELOG.md`](CHANGELOG
 
 ## Writing actions
 
-Actions are TypeScript run by the runner's own Node (`using: node24`, `main: main.ts`), which strips the types as it
-loads them: there is no build step and no bundled `dist/`, so what runs is the source you review. That allows only
-[erasable syntax](https://nodejs.org/api/typescript.html#type-stripping) and no npm packages at run time; shared code,
-such as retries and the runner protocol, is in [`lib/`](lib). `npm run check` type-checks and `npm test` tests, with
-Node from `mise.toml`.
+Each action is a `main.ts` that `npm run build` bundles with its dependencies into the `dist/index.mjs` its
+`action.yml` runs. The runner runs an action as it is at the pinned commit, so the bundles are committed, and CI fails
+if they differ from the source: review the source, not the bundle. Use [`@actions/core`](https://github.com/actions/toolkit/tree/main/packages/core)
+for the runner's protocol; shared code, such as the pulumi-bot client and its retries, is in [`lib/`](lib).
+`npm run check` type-checks and `npm test` tests, with Node from `mise.toml`.
 
 ## Releasing
 

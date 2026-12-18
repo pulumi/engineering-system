@@ -32,7 +32,14 @@ export function startStubBot(port: number, onRequest: (r: Received) => void): Pr
   });
 }
 
+// Also stands in for GitHub's OIDC token endpoint, for tests that run an action off a runner.
+export const stubOidcToken = "stub-oidc-token";
+
 function respond(path: string, body: unknown): [number, unknown] {
+  const url = new URL(path, "http://stub");
+  if (url.pathname === "/oidc") {
+    return url.searchParams.get("audience") === "devops-bot" ? [200, { value: stubOidcToken }] : [400, {}];
+  }
   if (path === "/pull-requests/approvals") {
     return [200, {}];
   }

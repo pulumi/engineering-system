@@ -1,0 +1,3 @@
+kind: Breaking Changes
+body: '`approve-pr` and `slack-message` get their own OIDC token, so `bot-auth` and their `token` inputs are gone: drop the `bot-auth` step and the `token` input, and keep `permissions: id-token: write` on the job. Both actions now retry what pulumi-bot can safely receive twice and no longer need `jq` or `curl` on the runner.'
+time: 2026-12-17T20:40:59.774041-05:00

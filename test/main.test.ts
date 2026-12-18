@@ -1,4 +1,5 @@
-// Runs each action's main.ts as the runner does, in a fresh node with INPUT_ variables, against a stub pulumi-bot.
+// Runs each action's committed bundle as the runner does, in a fresh node with INPUT_ variables,
+// against a stub pulumi-bot that also hands out OIDC tokens.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -6,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
-import { forbiddenChannel, type Received, startStubBot } from "./stub-bot.ts";
+import { forbiddenChannel, type Received, startStubBot, stubOidcToken } from "./stub-bot.ts";
 
 const received: Received[] = [];
 let bot: Awaited<ReturnType<typeof startStubBot>>;
@@ -15,16 +16,20 @@ before(async () => {
 });
 after(() => bot.close());
 
-async function runAction(action: string, inputs: Record<string, string>) {
+async function runAction(action: string, inputs: Record<string, string>, { oidc = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "action-"));
   const files = { GITHUB_OUTPUT: join(dir, "output"), GITHUB_STEP_SUMMARY: join(dir, "summary") };
   writeFileSync(files.GITHUB_OUTPUT, "");
   writeFileSync(files.GITHUB_STEP_SUMMARY, "");
   const env: Record<string, string> = { PATH: process.env.PATH ?? "", ...files };
+  if (oidc) {
+    env.ACTIONS_ID_TOKEN_REQUEST_URL = `${bot.url}/oidc?api-version=2.0`;
+    env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = "request-token";
+  }
   for (const [name, value] of Object.entries(inputs)) {
     env[`INPUT_${name.toUpperCase()}`] = value;
   }
-  const main = new URL(`../actions/${action}/main.ts`, import.meta.url).pathname;
+  const main = new URL(`../actions/${action}/dist/index.mjs`, import.meta.url).pathname;
   received.length = 0;
   try {
     const { stdout } = await promisify(execFile)(process.execPath, [main], { env });
@@ -35,30 +40,34 @@ async function runAction(action: string, inputs: Record<string, string>) {
   }
 }
 
+const toBot = () => received.filter((r) => !r.path.startsWith("/oidc"));
 const sha = "0123456789abcdef0123456789abcdef01234567";
 
-test("approve-pr posts the approval and records it in the summary", async () => {
-  const result = await runAction("approve-pr", { token: "tok", "pull-request": "7", commit: sha, url: bot.url });
+test("approve-pr gets a token, posts the approval and records it in the summary", async () => {
+  const result = await runAction("approve-pr", { "pull-request": "7", commit: sha, url: bot.url });
   assert.equal(result.code, 0, result.stdout);
-  assert.match(result.stdout, /::add-mask::tok/);
-  assert.deepEqual(received, [{ path: "/pull-requests/approvals", authorization: "Bearer tok", body: { pullRequest: 7, commit: sha } }]);
+  assert.match(result.stdout, new RegExp(`::add-mask::${stubOidcToken}`));
+  assert.equal(received[0]?.authorization, "Bearer request-token");
+  assert.deepEqual(toBot(), [
+    { path: "/pull-requests/approvals", authorization: `Bearer ${stubOidcToken}`, body: { pullRequest: 7, commit: sha } },
+  ]);
   assert.match(result.summary, /approved #7 at 0123456/);
 });
 
 test("slack-message posts the message", async () => {
-  const result = await runAction("slack-message", { token: "tok", channel: "C1", text: "hi", ping: "oncall", url: bot.url });
+  const result = await runAction("slack-message", { channel: "C1", text: "hi", ping: "oncall", url: bot.url });
   assert.equal(result.code, 0, result.stdout);
-  assert.deepEqual(received.map((r) => r.body), [{ channel: "C1", text: "hi", ping: "oncall" }]);
+  assert.deepEqual(toBot().map((r) => r.body), [{ channel: "C1", text: "hi", ping: "oncall" }]);
 });
 
 test("a refusal fails the step with pulumi-bot's message", async () => {
-  const result = await runAction("slack-message", { token: "tok", channel: forbiddenChannel, text: "hi", url: bot.url });
+  const result = await runAction("slack-message", { channel: forbiddenChannel, text: "hi", url: bot.url });
   assert.equal(result.code, 1);
   assert.match(result.stdout, /::error::pulumi-bot answered 403: not allowed to post there/);
 });
 
-test("without a token or OIDC, the step explains the missing permission", async () => {
-  const result = await runAction("slack-message", { channel: "C1", text: "hi", url: bot.url });
+test("without OIDC, the step explains the missing permission", async () => {
+  const result = await runAction("slack-message", { channel: "C1", text: "hi", url: bot.url }, { oidc: false });
   assert.equal(result.code, 1);
   assert.match(result.stdout, /::error::.*id-token: write/);
   assert.deepEqual(received, []);

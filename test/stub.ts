@@ -1,19 +1,14 @@
-import type { HttpDeps } from "../lib/http.ts";
-
-export interface Call {
-  url: string;
-  init: RequestInit;
-}
+import type { HttpDeps, Request, Response } from "../lib/http.ts";
 
 // Answers each request with the next of the given responses; an Error is thrown as a network failure.
-export function stubHttp(...answers: (Response | Error)[]): HttpDeps & { calls: Call[]; sleeps: number[] } {
-  const calls: Call[] = [];
+export function stubHttp(...answers: (Response | Error)[]): HttpDeps & { requests: Request[]; sleeps: number[] } {
+  const requests: Request[] = [];
   const sleeps: number[] = [];
   return {
-    calls,
+    requests,
     sleeps,
-    fetch: async (input, init) => {
-      calls.push({ url: String(input), init: init ?? {} });
+    send: async (request) => {
+      requests.push(request);
       const answer = answers.shift();
       if (answer === undefined) {
         throw new Error("stubHttp ran out of answers");
@@ -29,6 +24,6 @@ export function stubHttp(...answers: (Response | Error)[]): HttpDeps & { calls: 
   };
 }
 
-export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+export function reply(status: number, body: unknown = {}, retryAfter?: string): Response {
+  return { status, retryAfter, body: JSON.stringify(body) };
 }

@@ -1,6 +1,7 @@
-import { type Env, getInput, getRequiredInput, run } from "../../lib/actions.ts";
-import { postToBot, tokenFromInputs } from "../../lib/bot.ts";
+import * as core from "@actions/core";
+import { getBotToken, postToBot } from "../../lib/bot.ts";
 import { defaultRetry } from "../../lib/http.ts";
+import { type GetInput, run } from "../../lib/run.ts";
 
 export interface SlackMessage {
   channel: string;
@@ -10,20 +11,21 @@ export interface SlackMessage {
   cooldownSeconds?: number;
 }
 
-export function messageFromInputs(env: Env): SlackMessage {
-  const message: SlackMessage = {
-    channel: getRequiredInput("channel", env),
-    text: getRequiredInput("text", env, { trim: false }),
-  };
-  const ping = getInput("ping", env);
+export function messageFromInputs(getInput: GetInput = core.getInput): SlackMessage {
+  const text = getInput("text", { trimWhitespace: false });
+  if (text.trim() === "") {
+    throw new Error("Input required and not supplied: text");
+  }
+  const message: SlackMessage = { channel: getInput("channel", { required: true }), text };
+  const ping = getInput("ping");
   if (ping !== "") {
     message.ping = ping === "oncall" ? "oncall" : { ops: ping };
   }
-  const key = getInput("key", env);
+  const key = getInput("key");
   if (key !== "") {
     message.key = key;
   }
-  const cooldown = getInput("cooldown-seconds", env);
+  const cooldown = getInput("cooldown-seconds");
   if (cooldown !== "") {
     if (!/^[0-9]+$/.test(cooldown)) {
       throw new Error(`cooldown-seconds must be a whole number of seconds, not ${JSON.stringify(cooldown)}.`);
@@ -35,14 +37,13 @@ export function messageFromInputs(env: Env): SlackMessage {
 
 if (import.meta.main) {
   await run(async () => {
-    const message = messageFromInputs(process.env);
-    const token = await tokenFromInputs();
+    const message = messageFromInputs();
     // pulumi-bot joins a repeat to the first message, so a retry posts nothing new; with no
     // cooldown there is no joining, and a retry could post twice.
-    await postToBot(getRequiredInput("url"), token, "/slack/messages", message, {
+    await postToBot(core.getInput("url", { required: true }), await getBotToken(), "/slack/messages", message, {
       expect: 202,
       retry: message.cooldownSeconds === 0 ? undefined : defaultRetry,
     });
-    console.log(`Queued for ${message.channel}`);
+    core.info(`Queued for ${message.channel}`);
   });
 }
