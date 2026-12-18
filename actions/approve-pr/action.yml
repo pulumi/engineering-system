@@ -1,11 +1,9 @@
 name: pulumi-bot approve
 description: >-
   Approves a pull request your workflow opened. Works only for workflows and
-  pull requests that pulumi-bot is set up to approve.
+  pull requests that pulumi-bot is set up to approve. The job needs
+  `permissions: id-token: write`.
 inputs:
-  token:
-    description: A token from the bot-auth action.
-    required: true
   pull-request:
     description: The pull request's number, in the repository the workflow runs in.
     required: true
@@ -17,24 +15,5 @@ inputs:
     required: false
     default: https://devops-bot.corptron9000.pulumi.com
 runs:
-  using: composite
-  steps:
-    - shell: bash
-      env:
-        BOT_TOKEN: ${{ inputs.token }}
-        BOT_URL: ${{ inputs.url }}
-        PULL_REQUEST: ${{ inputs.pull-request }}
-        COMMIT: ${{ inputs.commit }}
-      run: |
-        set -euo pipefail
-        body=$(jq -n --arg pullRequest "$PULL_REQUEST" --arg commit "$COMMIT" '{pullRequest: ($pullRequest | tonumber), $commit}')
-        response=$(mktemp)
-        # Safe to retry: asking again for the same commit adds nothing.
-        status=$(curl -sS --retry 5 --retry-delay 10 -o "$response" -w '%{http_code}' -X POST \
-          -H "Authorization: Bearer ${BOT_TOKEN}" -H "Content-Type: application/json" \
-          -d "$body" "${BOT_URL}/pull-requests/approvals")
-        if [ "$status" != 200 ]; then
-          echo "::error::pulumi-bot didn't approve #${PULL_REQUEST} (${status}): $(jq -r '.message // .' "$response" 2>/dev/null || cat "$response")"
-          exit 1
-        fi
-        echo "pulumi-bot approved #${PULL_REQUEST} at ${COMMIT}" | tee -a "$GITHUB_STEP_SUMMARY"
+  using: node24
+  main: dist/index.mjs

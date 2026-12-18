@@ -1,0 +1,35 @@
+name: stub pulumi-bot
+description: >-
+  Starts test/stub-bot.ts in the background, for this repository's own action tests. It
+  records each request it receives, one JSON object a line, to the log it outputs.
+outputs:
+  url:
+    description: The stub's address.
+    value: ${{ steps.start.outputs.url }}
+  log:
+    description: The file the stub records requests to.
+    value: ${{ steps.start.outputs.log }}
+runs:
+  using: composite
+  steps:
+    # The actions under test run on the runner's own node24; the stub needs a node of its own.
+    - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      with:
+        install_args: node
+        cache: false
+    - id: start
+      shell: bash
+      run: |
+        set -euo pipefail
+        log="$RUNNER_TEMP/stub-bot.jsonl"
+        port=8787
+        nohup node test/stub-bot.ts "$port" "$log" > "$RUNNER_TEMP/stub-bot.out" 2>&1 &
+        for _ in $(seq 50); do
+          if grep -q listening "$RUNNER_TEMP/stub-bot.out"; then
+            { echo "url=http://127.0.0.1:$port"; echo "log=$log"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sleep 0.1
+        done
+        cat "$RUNNER_TEMP/stub-bot.out"
+        exit 1

@@ -1,0 +1,17 @@
+{
+  // Type checking only: esbuild bundles the actions (npm run build), and Node runs the scripts and tests by erasing types.
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "es2024",
+    "module": "nodenext",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
+  },
+  "include": ["actions/**/*.ts", "lib/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+}
