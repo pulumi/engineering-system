@@ -1,0 +1,79 @@
+name: changie release
+
+# Tags and publishes the latest version in the changelog, unless it is already released. Call
+# it when the changelog changes on the default branch. The changie version comes from the
+# calling repository's mise.toml, and paths from its .changie.yaml.
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: The runner label to use, such as a self-hosted pool.
+        type: string
+        default: ubuntu-latest
+      major-tag:
+        description: Also move a major version tag, such as v1, to each release, for callers that pin to it.
+        type: boolean
+        default: true
+
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: changie
+          cache: false
+
+      - name: Tag and publish
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          version=$(changie latest)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "$version is already released."
+            exit 0
+          fi
+          notes="$(yq '.changesDir' .changie.yaml)/$version.$(yq '.versionExt' .changie.yaml)"
+          gh release create "$version" --target "$COMMIT" --title "$version" --notes-file "$notes"
+          echo "Released $version at $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Move the major version tag
+        if: inputs.major-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION" =~ ^(v[0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "$VERSION isn't vMAJOR.MINOR.PATCH, so no major tag moves."
+            exit 0
+          fi
+          major=${BASH_REMATCH[1]}
+          # Only the newest release in its major moves the tag, so a late patch to an older minor can't pull it back.
+          newest=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
+            grep -E "^${major}\.[0-9]+\.[0-9]+$" | sort -V | tail -1)
+          if [ "$newest" != "$VERSION" ]; then
+            echo "$newest is newer than $VERSION, so $major stays where it is."
+            exit 0
+          fi
+          commit=$(gh api "repos/$GH_REPO/commits/$VERSION" --jq .sha)
+          if gh api "repos/$GH_REPO/git/ref/tags/$major" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$major" -f sha="$commit" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$major" -f sha="$commit" >/dev/null
+          fi
+          echo "Moved $major to $VERSION, $commit." | tee -a "$GITHUB_STEP_SUMMARY"

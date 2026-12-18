@@ -1,0 +1,33 @@
+name: lint zizmor
+
+# Audits a repository's workflows and actions for security problems with zizmor, using the
+# repository's own zizmor config if it has one. The zizmor version comes from its mise.toml.
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: The runner label to use, such as a self-hosted pool.
+        type: string
+        default: ubuntu-latest
+
+
+permissions:
+  contents: read
+
+jobs:
+  zizmor:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: zizmor
+          cache: false
+
+      - name: zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --format=github .

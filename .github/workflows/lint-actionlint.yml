@@ -1,0 +1,49 @@
+name: lint actionlint
+
+# Checks a repository's workflows with actionlint, which also runs shellcheck on their steps,
+# and its composite actions' steps with shellcheck, which actionlint doesn't read. Tool
+# versions come from the calling repository's mise.toml.
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: The runner label to use, such as a self-hosted pool.
+        type: string
+        default: ubuntu-latest
+
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: actionlint shellcheck
+          cache: false
+
+      - name: actionlint
+        run: actionlint -color
+
+      - name: shellcheck the actions' steps
+        run: |
+          set -euo pipefail
+          status=0
+          script="$RUNNER_TEMP/step.sh"
+          while IFS= read -r action; do
+            steps=$(yq '.runs.steps // [] | length' "$action")
+            for ((i = 0; i < steps; i++)); do
+              shell=$(yq ".runs.steps[$i].shell // \"\"" "$action")
+              case "$shell" in bash | sh) ;; *) continue ;; esac
+              yq ".runs.steps[$i].run // \"\"" "$action" | sed -E 's/\$\{\{[^}]*\}\}/GHA_EXPRESSION/g' > "$script"
+              echo "$action, step $((i + 1))"
+              shellcheck --shell="$shell" --format=gcc "$script" | sed "s|^$script|$action|" || status=1
+            done
+          done < <(git ls-files '*action.yml' '*action.yaml')
+          exit "$status"
