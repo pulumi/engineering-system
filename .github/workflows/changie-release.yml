@@ -10,6 +10,10 @@ on:
         description: The runner label to use, such as a self-hosted pool.
         type: string
         default: ubuntu-latest
+      major-tag:
+        description: Also move a major version tag, such as v1, to each release, for callers that pin to it.
+        type: boolean
+        default: true
 
 
 permissions:
@@ -29,6 +33,7 @@ jobs:
           cache: false
 
       - name: Tag and publish
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -36,6 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(changie latest)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if gh release view "$version" >/dev/null 2>&1; then
             echo "$version is already released."
             exit 0
@@ -43,3 +49,31 @@ jobs:
           notes="$(yq '.changesDir' .changie.yaml)/$version.$(yq '.versionExt' .changie.yaml)"
           gh release create "$version" --target "$COMMIT" --title "$version" --notes-file "$notes"
           echo "Released $version at $COMMIT." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Move the major version tag
+        if: inputs.major-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION" =~ ^(v[0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "$VERSION isn't vMAJOR.MINOR.PATCH, so no major tag moves."
+            exit 0
+          fi
+          major=${BASH_REMATCH[1]}
+          # Only the newest release in its major moves the tag, so a late patch to an older minor can't pull it back.
+          newest=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
+            grep -E "^${major}\.[0-9]+\.[0-9]+$" | sort -V | tail -1)
+          if [ "$newest" != "$VERSION" ]; then
+            echo "$newest is newer than $VERSION, so $major stays where it is."
+            exit 0
+          fi
+          commit=$(gh api "repos/$GH_REPO/commits/$VERSION" --jq .sha)
+          if gh api "repos/$GH_REPO/git/ref/tags/$major" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$major" -f sha="$commit" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$major" -f sha="$commit" >/dev/null
+          fi
+          echo "Moved $major to $VERSION, $commit." | tee -a "$GITHUB_STEP_SUMMARY"

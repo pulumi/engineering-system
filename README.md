@@ -15,8 +15,9 @@ workflows and actions, and [`changie-check`](.github/workflows/changie-check.yml
 your repository's `mise.toml` and paths from its `.changie.yaml`. This repository's own
 [`pull-request`](.github/workflows/pull-request.yml) and [`release`](.github/workflows/release.yml) workflows use them.
 
-Pin to a release's full commit SHA, with its version in a comment after it, never a branch or tag.
-[`CHANGELOG.md`](CHANGELOG.md) says what each release changed.
+Pin to a release's full commit SHA, with its version in a comment after it. Each release also moves a major version tag,
+such as `v1`, but we don't recommend pinning to it: tags can move, so what runs can change without a pull request. The
+tag helps tools like Renovate keep your pins current. [`CHANGELOG.md`](CHANGELOG.md) says what each release changed.
 
 ## Releasing
 
