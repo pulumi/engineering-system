@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { approvalFromInputs } from "../actions/approve-pr/main.ts";
-import { messageFromInputs } from "../actions/slack-message/main.ts";
+import { messageFromInputs, retryFor } from "../actions/slack-message/main.ts";
 import type { GetInput } from "../lib/run.ts";
 
 // Like core.getInput over the given values, without the runner's environment.
@@ -48,4 +48,13 @@ test("slack-message maps ping, key and cooldown", () => {
 
 test("slack-message refuses a cooldown that isn't whole seconds", () => {
   assert.throws(() => messageFromInputs(inputs({ channel: "C1", text: "hi", "cooldown-seconds": "5m" })), /whole number/);
+});
+
+test("slack-message retries only when the cooldown outlasts every retry", () => {
+  const message = { channel: "C1", text: "hi" };
+  assert.notEqual(retryFor(message), undefined);
+  assert.notEqual(retryFor({ ...message, cooldownSeconds: 3600 }), undefined);
+  assert.equal(retryFor({ ...message, cooldownSeconds: 0 }), undefined);
+  assert.equal(retryFor({ ...message, cooldownSeconds: 30 }), undefined);
+  assert.equal(retryFor({ ...message, cooldownSeconds: 150 }), undefined);
 });

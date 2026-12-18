@@ -25,7 +25,8 @@ inputs:
   cooldown-seconds:
     description: >-
       How long after the last repeat another joins it, from 0 to 3600. Five minutes if empty.
-      With 0, a failed request is not retried, since a retry could post twice.
+      At 150 or less, a failed request is not retried: a retry could land after the
+      cooldown and post twice.
     required: false
     default: ""
   url:

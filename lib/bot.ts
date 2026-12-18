@@ -25,7 +25,7 @@ export async function postToBot(
   body: unknown,
   options: PostOptions,
   deps?: HttpDeps,
-): Promise<unknown> {
+): Promise<void> {
   const url = new URL(baseUrl.replace(/\/+$/, "") + path);
   if (url.protocol !== "https:" && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
     throw new Error(`pulumi-bot's address must use https, not ${url.protocol}`);
@@ -43,7 +43,6 @@ export async function postToBot(
   if (response.status !== options.expect) {
     throw new Error(`pulumi-bot answered ${response.status}: ${messageOf(response.body)}`);
   }
-  return response.body === "" ? undefined : JSON.parse(response.body);
 }
 
 function messageOf(text: string): string {

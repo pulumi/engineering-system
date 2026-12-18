@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.ts",
     "check": "tsc",
-    "test": "node --test 'test/*.test.ts'"
+    "test": "npm run build && node --test 'test/*.test.ts'"
   },
   "dependencies": {
     "@actions/core": "3.0.1",

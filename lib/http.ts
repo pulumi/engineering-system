@@ -1,15 +1,26 @@
-import { HttpClient } from "@actions/http-client";
+import { HttpClient, type HttpClientResponse } from "@actions/http-client";
 
 export interface RetryOptions {
   // Total attempts, the first included.
   attempts: number;
   // The wait before the second attempt; each later wait doubles it.
   delayMs: number;
-  // How long one attempt may wait on the socket before it is abandoned.
+  // How long one attempt may take, its response body included.
   timeoutMs: number;
+  // The longest wait a server's Retry-After can ask for.
+  maxRetryAfterMs: number;
 }
 
-export const defaultRetry: RetryOptions = { attempts: 5, delayMs: 2_000, timeoutMs: 30_000 };
+export const defaultRetry: RetryOptions = { attempts: 5, delayMs: 2_000, timeoutMs: 30_000, maxRetryAfterMs: 30_000 };
+
+// The longest sendWithRetry can take before giving up.
+export function worstCaseMs(retry: RetryOptions): number {
+  let total = retry.attempts * retry.timeoutMs;
+  for (let attempt = 1; attempt < retry.attempts; attempt++) {
+    total += Math.max(retry.delayMs * 2 ** (attempt - 1), retry.maxRetryAfterMs);
+  }
+  return total;
+}
 
 export interface Request {
   method: string;
@@ -25,19 +36,28 @@ export interface Response {
 }
 
 export interface HttpDeps {
-  send: (request: Request, timeoutMs: number) => Promise<Response>;
+  // Should stop the request when signal aborts; sendWithRetry stops waiting for it either way.
+  send: (request: Request, signal: AbortSignal) => Promise<Response>;
   sleep: (ms: number) => Promise<void>;
 }
 
 // HttpClient rather than fetch, for the runner's proxy settings (HTTPS_PROXY, NO_PROXY), which fetch ignores.
-const realDeps: HttpDeps = {
-  send: async ({ method, url, headers, body }, timeoutMs) => {
-    const client = new HttpClient("pulumi-engineering-system", [], { allowRetries: false, socketTimeout: timeoutMs });
+export const realHttp: HttpDeps = {
+  send: async ({ method, url, headers, body }, signal) => {
+    const client = new HttpClient("pulumi-engineering-system", [], { allowRetries: false });
+    let response: HttpClientResponse | undefined;
+    // readBody never settles if the body stalls or is cut off, so close the connection ourselves.
+    const abort = () => {
+      response?.message.destroy();
+      client.dispose();
+    };
+    signal.addEventListener("abort", abort, { once: true });
     try {
-      const response = await client.request(method, url, body, headers);
+      response = await client.request(method, url, body, headers);
       const retryAfter = response.message.headers["retry-after"];
       return { status: response.message.statusCode ?? 0, retryAfter, body: await response.readBody() };
     } finally {
+      signal.removeEventListener("abort", abort);
       client.dispose();
     }
   },
@@ -49,9 +69,21 @@ function isTransient(status: number): boolean {
 }
 
 // Seconds, as most servers send it; an HTTP date is rare enough to ignore.
-function retryAfterMs(response: Response): number | undefined {
+function retryAfterMs(response: Response, retry: RetryOptions): number | undefined {
   const seconds = Number(response.retryAfter);
-  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : undefined;
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, retry.maxRetryAfterMs) : undefined;
+}
+
+function sendBefore(deps: HttpDeps, request: Request, timeoutMs: number): Promise<Response> {
+  const signal = AbortSignal.timeout(timeoutMs);
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new Error(`no complete response within ${timeoutMs / 1000}s`));
+    signal.addEventListener("abort", onAbort, { once: true });
+    deps
+      .send(request, signal)
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", onAbort));
+  });
 }
 
 // Sends a request, retrying network errors, timeouts and transient statuses. Any other status is
@@ -59,19 +91,19 @@ function retryAfterMs(response: Response): number | undefined {
 export async function sendWithRetry(
   request: Request,
   retry: RetryOptions = defaultRetry,
-  deps: HttpDeps = realDeps,
+  deps: HttpDeps = realHttp,
 ): Promise<Response> {
   const host = new URL(request.url).host;
   let lastError: unknown;
   for (let attempt = 1; attempt <= retry.attempts; attempt++) {
     let wait = retry.delayMs * 2 ** (attempt - 1);
     try {
-      const response = await deps.send(request, retry.timeoutMs);
+      const response = await sendBefore(deps, request, retry.timeoutMs);
       if (!isTransient(response.status) || attempt === retry.attempts) {
         return response;
       }
       lastError = new Error(`status ${response.status}`);
-      wait = retryAfterMs(response) ?? wait;
+      wait = retryAfterMs(response, retry) ?? wait;
     } catch (e) {
       lastError = e;
       if (attempt === retry.attempts) {
