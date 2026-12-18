@@ -1,2 +1,2 @@
 # Built by `npm run build`; CI checks they match the source.
-actions/*/dist/** linguist-generated=true
+actions/*/dist/** linguist-generated=true -diff

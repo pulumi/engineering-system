@@ -1,0 +1,3 @@
+kind: Improvements
+body: Replace `changie-check` with the `changelog` workflow, whose Update Changelog check passes with the skip label or when the base branch has no `CHANGELOG.md`
+time: 2026-12-17T23:58:49.392000496-06:00

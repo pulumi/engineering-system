@@ -7,13 +7,8 @@ supported for outside use.
 
 ## Getting started
 
-Actions are in [`actions/`](actions), and each one's `action.yml` describes what it does and the inputs it takes.
-Reusable workflows are in [`.github/workflows`](.github/workflows):
-[`lint-actionlint`](.github/workflows/lint-actionlint.yml) and [`lint-zizmor`](.github/workflows/lint-zizmor.yml) for
-workflows and actions, and [`changie-check`](.github/workflows/changie-check.yml) and
-[`changie-release`](.github/workflows/changie-release.yml) for changelogs and releases. They take tool versions from
-your repository's `mise.toml` and paths from its `.changie.yaml`. This repository's own
-[`pull-request`](.github/workflows/pull-request.yml) and [`release`](.github/workflows/release.yml) workflows use them.
+Actions are in [`actions/`](actions) and workflows in [`.github/workflows`](.github/workflows). Each one's file says
+what it does and the inputs it takes, and this repository's own workflows use them, so they double as examples.
 
 Pin to a release's full commit SHA, with its version in a comment after it. Each release also moves a major version tag,
 such as `v1`, but we don't recommend pinning to it: tags can move, so what runs can change without a pull request. The
