@@ -1,8 +1,8 @@
 name: pulumi-bot approve
 description: >-
   Approves a pull request your workflow opened. Works only for workflows and
-  pull requests that pulumi-bot is set up to approve. The job needs
-  `permissions: id-token: write`.
+  pull requests that pulumi-bot is set up to approve, which may also merge
+  them. The job needs `permissions: id-token: write`.
 inputs:
   pull-request:
     description: The pull request's number, in the repository the workflow runs in.
@@ -10,10 +10,21 @@ inputs:
   commit:
     description: The full SHA of the commit your workflow pushed, from `git rev-parse HEAD`.
     required: true
+  wait-minutes:
+    description: >-
+      How long to keep asking while pulumi-bot waits for the pull request's
+      required checks, from 0 to 60. 0 asks once.
+    required: false
+    default: "15"
   url:
     description: pulumi-bot's address.
     required: false
     default: https://devops-bot.corptron9000.pulumi.com
+outputs:
+  merged:
+    description: "`true` when pulumi-bot also merged the pull request, otherwise `false`."
+  merge-commit:
+    description: The commit the merge made, when pulumi-bot merged it.
 runs:
   using: node24
   main: dist/index.mjs

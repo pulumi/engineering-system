@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { approvalFromInputs } from "../actions/approve-pr/main.ts";
+import { approvalFromInputs, waitFromInputs } from "../actions/approve-pr/main.ts";
 import { messageFromInputs, retryFor } from "../actions/slack-message/main.ts";
 import type { GetInput } from "../lib/run.ts";
 
@@ -20,6 +20,14 @@ test("approve-pr sends the number and commit, SHA-1 or SHA-256", () => {
   assert.deepEqual(approvalFromInputs(inputs({ "pull-request": "42", commit: sha })), { pullRequest: 42, commit: sha });
   const sha256 = "9a3b3365c8df4dcb2f8840248ede4ce3d82deda108430a1aa0c04975d1d701c3";
   assert.deepEqual(approvalFromInputs(inputs({ "pull-request": "42", commit: sha256 })), { pullRequest: 42, commit: sha256 });
+});
+
+test("approve-pr waits whole minutes, from 0 to 60", () => {
+  assert.equal(waitFromInputs(inputs({ "wait-minutes": "15" })), 900_000);
+  assert.equal(waitFromInputs(inputs({ "wait-minutes": "0" })), 0);
+  for (const bad of ["", "1.5", "-1", "61", "soon"]) {
+    assert.throws(() => waitFromInputs(inputs({ "wait-minutes": bad })), /wait-minutes must be/, bad);
+  }
 });
 
 test("approve-pr refuses a malformed number or commit", () => {

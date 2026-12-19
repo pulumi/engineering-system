@@ -13,6 +13,10 @@ on:
         description: The branch the pull request comes from. Each run replaces it.
         type: string
         default: changie/release
+      wait-minutes:
+        description: How long to wait for the pull request's required checks before approval, from 0 to 45.
+        type: number
+        default: 15
     outputs:
       pull-request:
         description: The pull request's number, or empty when no entries were pending.
@@ -23,6 +27,9 @@ on:
       version:
         description: The version it releases.
         value: ${{ jobs.release-pr.outputs.version }}
+      merged:
+        description: "`true` when pulumi-bot also merged the pull request, otherwise `false`."
+        value: ${{ jobs.release-pr.outputs.merged }}
 
 permissions:
   contents: read
@@ -31,11 +38,12 @@ permissions:
 jobs:
   release-pr:
     runs-on: ${{ inputs.runs-on }}
-    timeout-minutes: 10
+    timeout-minutes: 60
     outputs:
       pull-request: ${{ steps.release.outputs.pull-request }}
       commit: ${{ steps.release.outputs.commit }}
       version: ${{ steps.release.outputs.version }}
+      merged: ${{ steps.approve.outputs.merged }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,7 +60,9 @@ jobs:
           branch: ${{ inputs.branch }}
 
       - if: steps.release.outputs.pull-request != ''
+        id: approve
         uses: $/actions/approve-pr
         with:
           pull-request: ${{ steps.release.outputs.pull-request }}
           commit: ${{ steps.release.outputs.commit }}
+          wait-minutes: ${{ inputs.wait-minutes }}

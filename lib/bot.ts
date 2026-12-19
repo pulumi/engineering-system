@@ -11,6 +11,18 @@ export async function getBotToken(env: Record<string, string | undefined> = proc
   return core.getIDToken(audience);
 }
 
+// pulumi-bot's answer when it isn't the status expected.
+export class BotAnswer extends Error {
+  readonly status: number;
+  readonly body: unknown;
+
+  constructor(status: number, body: unknown) {
+    super(`pulumi-bot answered ${status}: ${messageOf(body)}`);
+    this.status = status;
+    this.body = body;
+  }
+}
+
 export interface PostOptions {
   expect: number;
   // Undefined sends once: only for requests pulumi-bot could act on twice.
@@ -39,24 +51,24 @@ export async function postToBot(
     options.retry ?? { ...defaultRetry, attempts: 1 },
     deps,
   );
+  const answer = parsed(response.body);
   if (response.status !== options.expect) {
-    throw new Error(`pulumi-bot answered ${response.status}: ${messageOf(response.body)}`);
+    throw new BotAnswer(response.status, answer ?? response.body);
   }
+  return answer;
+}
+
+function parsed(text: string): unknown {
   try {
-    return JSON.parse(response.body);
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
 }
 
-function messageOf(text: string): string {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (parsed && typeof parsed === "object" && "message" in parsed && typeof parsed.message === "string") {
-      return parsed.message;
-    }
-  } catch {
-    // Not JSON: show it as it came.
+function messageOf(body: unknown): string {
+  if (body && typeof body === "object" && "message" in body && typeof body.message === "string") {
+    return body.message;
   }
-  return text;
+  return typeof body === "string" ? body : JSON.stringify(body);
 }
