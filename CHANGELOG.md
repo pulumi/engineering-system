@@ -2,6 +2,12 @@
 
 Each release of the actions and workflows in this repository. Pin a release by its full commit SHA.
 
+## v1.2.0 - 2026-12-19
+
+### Improvements
+
+- Give `approve-pr` a `wait-minutes` input, to keep asking while the pull request's required checks finish, and `merged` and `merge-commit` outputs
+
 ## v1.1.0 - 2026-12-19
 
 ### Improvements
