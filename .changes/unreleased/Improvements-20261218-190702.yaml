@@ -1,3 +1,0 @@
-kind: Improvements
-body: Give `approve-pr` a `wait-minutes` input, to keep asking while the pull request's required checks finish, and `merged` and `merge-commit` outputs
-time: 2026-12-18T19:07:02.521981629-06:00
