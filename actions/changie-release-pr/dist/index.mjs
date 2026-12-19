@@ -20006,10 +20006,148 @@ var HttpClient = class {
 };
 var lowercaseKeys = (obj) => Object.keys(obj).reduce((c, k) => (c[k.toLowerCase()] = obj[k], c), {});
 
+// node_modules/@actions/http-client/lib/auth.js
+var __awaiter2 = function(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve) {
+      resolve(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+};
+var BearerCredentialHandler = class {
+  constructor(token) {
+    this.token = token;
+  }
+  // currently implements pre-authorization
+  // TODO: support preAuth = false where it hooks on 401
+  prepareRequest(options) {
+    if (!options.headers) {
+      throw Error("The request has no headers");
+    }
+    options.headers["Authorization"] = `Bearer ${this.token}`;
+  }
+  // This handler cannot handle 401
+  canHandleAuthentication() {
+    return false;
+  }
+  handleAuthentication() {
+    return __awaiter2(this, void 0, void 0, function* () {
+      throw new Error("not implemented");
+    });
+  }
+};
+
+// node_modules/@actions/core/lib/oidc-utils.js
+var __awaiter3 = function(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve) {
+      resolve(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+};
+var OidcClient = class _OidcClient {
+  static createHttpClient(allowRetry = true, maxRetry = 10) {
+    const requestOptions = {
+      allowRetries: allowRetry,
+      maxRetries: maxRetry
+    };
+    return new HttpClient("actions/oidc-client", [new BearerCredentialHandler(_OidcClient.getRequestToken())], requestOptions);
+  }
+  static getRequestToken() {
+    const token = process.env["ACTIONS_ID_TOKEN_REQUEST_TOKEN"];
+    if (!token) {
+      throw new Error("Unable to get ACTIONS_ID_TOKEN_REQUEST_TOKEN env variable");
+    }
+    return token;
+  }
+  static getIDTokenUrl() {
+    const runtimeUrl = process.env["ACTIONS_ID_TOKEN_REQUEST_URL"];
+    if (!runtimeUrl) {
+      throw new Error("Unable to get ACTIONS_ID_TOKEN_REQUEST_URL env variable");
+    }
+    return runtimeUrl;
+  }
+  static getCall(id_token_url) {
+    return __awaiter3(this, void 0, void 0, function* () {
+      var _a;
+      const httpclient = _OidcClient.createHttpClient();
+      const res = yield httpclient.getJson(id_token_url).catch((error2) => {
+        throw new Error(`Failed to get ID Token. 
+ 
+        Error Code : ${error2.statusCode}
+ 
+        Error Message: ${error2.message}`);
+      });
+      const id_token = (_a = res.result) === null || _a === void 0 ? void 0 : _a.value;
+      if (!id_token) {
+        throw new Error("Response json body do not have ID Token field");
+      }
+      return id_token;
+    });
+  }
+  static getIDToken(audience2) {
+    return __awaiter3(this, void 0, void 0, function* () {
+      try {
+        let id_token_url = _OidcClient.getIDTokenUrl();
+        if (audience2) {
+          const encodedAudience = encodeURIComponent(audience2);
+          id_token_url = `${id_token_url}&audience=${encodedAudience}`;
+        }
+        debug(`ID token url is ${id_token_url}`);
+        const id_token = yield _OidcClient.getCall(id_token_url);
+        setSecret(id_token);
+        return id_token;
+      } catch (error2) {
+        throw new Error(`Error message: ${error2.message}`);
+      }
+    });
+  }
+};
+
 // node_modules/@actions/core/lib/summary.js
 import { EOL as EOL3 } from "os";
 import { constants, promises } from "fs";
-var __awaiter2 = function(thisArg, _arguments, P, generator) {
+var __awaiter4 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
     return value instanceof P ? value : new P(function(resolve) {
       resolve(value);
@@ -20049,7 +20187,7 @@ var Summary = class {
    * @returns step summary file path
    */
   filePath() {
-    return __awaiter2(this, void 0, void 0, function* () {
+    return __awaiter4(this, void 0, void 0, function* () {
       if (this._filePath) {
         return this._filePath;
       }
@@ -20090,7 +20228,7 @@ var Summary = class {
    * @returns {Promise<Summary>} summary instance
    */
   write(options) {
-    return __awaiter2(this, void 0, void 0, function* () {
+    return __awaiter4(this, void 0, void 0, function* () {
       const overwrite = !!(options === null || options === void 0 ? void 0 : options.overwrite);
       const filePath = yield this.filePath();
       const writeFunc = overwrite ? writeFile : appendFile;
@@ -20104,7 +20242,7 @@ var Summary = class {
    * @returns {Summary} summary instance
    */
   clear() {
-    return __awaiter2(this, void 0, void 0, function* () {
+    return __awaiter4(this, void 0, void 0, function* () {
       return this.emptyBuffer().write({ overwrite: true });
     });
   }
@@ -20307,6 +20445,33 @@ var platform = os3.platform();
 var arch = os3.arch();
 
 // node_modules/@actions/core/lib/core.js
+var __awaiter5 = function(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve) {
+      resolve(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+};
 var ExitCode;
 (function(ExitCode2) {
   ExitCode2[ExitCode2["Success"] = 0] = "Success";
@@ -20337,6 +20502,9 @@ function setFailed(message) {
   process.exitCode = ExitCode.Failure;
   error(message);
 }
+function debug(message) {
+  issueCommand("debug", {}, message);
+}
 function error(message, properties = {}) {
   issueCommand("error", toCommandProperties(properties), message instanceof Error ? message.toString() : message);
 }
@@ -20346,10 +20514,14 @@ function warning(message, properties = {}) {
 function notice(message, properties = {}) {
   issueCommand("notice", toCommandProperties(properties), message instanceof Error ? message.toString() : message);
 }
+function getIDToken(aud) {
+  return __awaiter5(this, void 0, void 0, function* () {
+    return yield OidcClient.getIDToken(aud);
+  });
+}
 
 // actions/changie-release-pr/main.ts
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 
 // lib/http.ts
 var defaultRetry = { attempts: 5, delayMs: 2e3, timeoutMs: 3e4, maxRetryAfterMs: 3e4 };
@@ -20421,33 +20593,47 @@ function describe(e) {
   return String(e);
 }
 
-// lib/github.ts
-function gitHubClient(token, apiUrl = process.env.GITHUB_API_URL ?? "https://api.github.com", deps) {
-  const base = apiUrl.replace(/\/+$/, "");
-  const headers = (accept) => ({ Authorization: `Bearer ${token}`, Accept: accept });
-  return {
-    async get(path, accept = "application/vnd.github+json") {
-      const response = await sendWithRetry({ method: "GET", url: base + path, headers: headers(accept), body: null }, defaultRetry, deps);
-      if (response.status === 404) {
-        return void 0;
-      }
-      if (response.status !== 200) {
-        throw new Error(`GitHub answered ${response.status} for ${path}: ${response.body}`);
-      }
-      return response.body;
+// lib/bot.ts
+var audience = "devops-bot";
+async function getBotToken(env = process.env) {
+  if (!env.ACTIONS_ID_TOKEN_REQUEST_URL) {
+    throw new Error("GitHub offers this job no OIDC token: give it permissions: id-token: write");
+  }
+  return getIDToken(audience);
+}
+async function postToBot(baseUrl, token, path, body, options, deps) {
+  const url = new URL(baseUrl.replace(/\/+$/, "") + path);
+  if (url.protocol !== "https:" && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
+    throw new Error(`pulumi-bot's address must use https, not ${url.protocol}`);
+  }
+  const response = await sendWithRetry(
+    {
+      method: "POST",
+      url: url.toString(),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
     },
-    async send(method, path, body) {
-      const response = await sendWithRetry(
-        { method, url: base + path, headers: { ...headers("application/vnd.github+json"), "Content-Type": "application/json" }, body: JSON.stringify(body) },
-        defaultRetry,
-        deps
-      );
-      if (response.status < 200 || response.status > 299) {
-        throw new Error(`GitHub answered ${response.status} for ${method} ${path}: ${response.body}`);
-      }
-      return response.body === "" ? void 0 : JSON.parse(response.body);
+    options.retry ?? { ...defaultRetry, attempts: 1 },
+    deps
+  );
+  if (response.status !== options.expect) {
+    throw new Error(`pulumi-bot answered ${response.status}: ${messageOf(response.body)}`);
+  }
+  try {
+    return JSON.parse(response.body);
+  } catch {
+    return void 0;
+  }
+}
+function messageOf(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && "message" in parsed && typeof parsed.message === "string") {
+      return parsed.message;
     }
-  };
+  } catch {
+  }
+  return text;
 }
 
 // lib/run.ts
@@ -20461,13 +20647,14 @@ async function run(body) {
 
 // actions/changie-release-pr/main.ts
 var realExec = (command, args) => execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-function parseAuthor(value) {
-  const match = /^(.+?)\s*<([^<>\s]+)>$/.exec(value.trim());
-  if (!match?.[1] || !match[2]) {
-    throw new Error(`author must look like "Name <email>", not ${JSON.stringify(value)}.`);
+var realReadBlob = (sha) => {
+  const bytes = execFileSync("git", ["cat-file", "blob", sha], { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 });
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error(`staged blob ${sha} isn't UTF-8 text.`);
   }
-  return { name: match[1], email: match[2] };
-}
+};
 function nextVersion(exec) {
   try {
     return exec("changie", ["next", "auto"]);
@@ -20479,87 +20666,84 @@ function nextVersion(exec) {
     throw e;
   }
 }
-function batch(exec, author) {
+var regularFile = ["100644", "100755"];
+function changedFiles(output, readBlob) {
+  const fields = output.split("\0").filter((f) => f !== "");
+  const changes = [];
+  for (let i = 0; i < fields.length; i += 2) {
+    const [, mode, sha, status] = /^:\d{6} (\d{6}) [0-9a-f]+ ([0-9a-f]+) ([A-Z])\d*$/.exec(fields[i] ?? "") ?? [];
+    const path = fields[i + 1];
+    if (!mode || !sha || !status || !path) {
+      throw new Error(`git listed a change this can't read: ${JSON.stringify(fields[i])}.`);
+    }
+    if (status === "D") {
+      changes.push({ path, content: null, added: false });
+    } else if ((status === "A" || status === "M") && regularFile.includes(mode)) {
+      changes.push({ path, content: readBlob(sha), added: status === "A" });
+    } else {
+      throw new Error(`changie changed ${path} in a way a release can't send (git status ${status}, mode ${mode}).`);
+    }
+  }
+  return changes;
+}
+function batch(exec, readBlob) {
   const version = nextVersion(exec);
   if (!version) {
     return void 0;
   }
   exec("changie", ["batch", "auto"]);
   exec("changie", ["merge"]);
-  const notes = exec("git", ["ls-files", "--others", "--exclude-standard"]).split("\n").find((f) => (f.split("/").pop() ?? "").startsWith(`${version}.`));
+  exec("git", ["add", "--all"]);
+  const staged = changedFiles(exec("git", ["diff", "--cached", "--raw", "--no-renames", "-z"]), readBlob);
+  const notes = staged.find((c) => c.added && (c.path.split("/").pop() ?? "").startsWith(`${version}.`));
   if (!notes) {
     throw new Error(`changie batch wrote no notes file for ${version}.`);
   }
-  exec("git", ["add", "--all"]);
-  exec("git", ["-c", `user.name=${author.name}`, "-c", `user.email=${author.email}`, "commit", "--quiet", "--message", `Release ${version}`]);
-  return { version, notes, commit: exec("git", ["rev-parse", "HEAD"]) };
+  const changes = staged.map(({ path, content }) => ({ path, content }));
+  return { version, notes: { path: notes.path, content: notes.content }, changes };
 }
-function push(exec, server, repository, token, branch) {
-  const auth = Buffer.from(`x-access-token:${token}`).toString("base64");
-  setSecret(auth);
-  exec("git", ["-c", `http.${server}/.extraheader=AUTHORIZATION: basic ${auth}`, "push", "--force", "--quiet", `${server}/${repository}.git`, `HEAD:refs/heads/${branch}`]);
-}
-async function openOrUpdate(github, repository, branch, base, title, body) {
-  const owner = repository.split("/")[0];
-  const query = `head=${encodeURIComponent(`${owner}:${branch}`)}&base=${encodeURIComponent(base)}&state=open`;
-  const open2 = JSON.parse(await github.get(`/repos/${repository}/pulls?${query}`) ?? "[]");
-  if (open2[0]) {
-    return await github.send("PATCH", `/repos/${repository}/pulls/${open2[0].number}`, { title, body });
+function openedFrom(answer) {
+  const { pullRequest, commit } = answer ?? {};
+  if (!Number.isInteger(pullRequest) || pullRequest < 1 || typeof commit !== "string" || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) {
+    throw new Error(`pulumi-bot opened no pull request: ${JSON.stringify(answer)}`);
   }
-  return await github.send("POST", `/repos/${repository}/pulls`, { title, body, head: branch, base });
+  return { pullRequest, commit };
 }
-async function enableAutoMerge(github, pr, method) {
-  if (pr.auto_merge) {
-    return;
-  }
-  const answer = await github.send("POST", "/graphql", {
-    query: "mutation($id: ID!, $method: PullRequestMergeMethod!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: $method}) { clientMutationId } }",
-    variables: { id: pr.node_id, method: method.toUpperCase() }
-  });
-  if (answer.errors?.length) {
-    throw new Error(`GitHub didn't turn on auto-merge for #${pr.number}: ${answer.errors.map((e) => e.message).join("; ")}`);
-  }
-}
-var mergeMethods = ["merge", "squash", "rebase"];
-async function releasePullRequest(getInput2 = getInput, env = process.env, exec = realExec, github, readFile = (path) => readFileSync(path, "utf8")) {
-  const token = getInput2("token", { required: true });
+async function releasePullRequest(getInput2 = getInput, exec = realExec, bot, readBlob = realReadBlob) {
   const branch = getInput2("branch", { required: true });
-  const base = getInput2("base", { required: true });
-  const author = parseAuthor(getInput2("author", { required: true }));
-  const autoMerge = getInput2("auto-merge");
-  if (autoMerge && !mergeMethods.includes(autoMerge)) {
-    throw new Error(`auto-merge must be one of ${mergeMethods.join(", ")}, or empty, not ${JSON.stringify(autoMerge)}.`);
-  }
-  const repository = env.GITHUB_REPOSITORY ?? "";
-  const release = batch(exec, author);
+  const url = getInput2("url", { required: true });
+  const parent = exec("git", ["rev-parse", "HEAD"]);
+  const release = batch(exec, readBlob);
   if (!release) {
     notice("No changelog entries are pending, so there's nothing to release.");
     return;
   }
-  push(exec, env.GITHUB_SERVER_URL ?? "https://github.com", repository, token, branch);
-  const client = github ?? gitHubClient(token);
-  const body = `Releases ${release.version}.
+  const send = bot ?? (async (path, body) => postToBot(url, await getBotToken(), path, body, { expect: 200, retry: defaultRetry }));
+  const notes = release.notes.content ?? "";
+  const opened = openedFrom(
+    await send("/pull-requests", {
+      commit: parent,
+      head: branch,
+      title: `Release ${release.version}`,
+      body: `Releases ${release.version}.
 
-${readFile(release.notes).trim()}
-`;
-  const pr = await openOrUpdate(client, repository, branch, base, `Release ${release.version}`, body);
-  if (autoMerge) {
-    await enableAutoMerge(client, pr, autoMerge);
-  }
-  setOutput("pull-request", String(pr.number));
-  setOutput("commit", release.commit);
+${notes.trim()}
+`,
+      changes: release.changes
+    })
+  );
+  setOutput("pull-request", String(opened.pullRequest));
+  setOutput("commit", opened.commit);
   setOutput("version", release.version);
-  notice(`Pull request #${pr.number} releases ${release.version}.`);
+  notice(`Pull request #${opened.pullRequest} releases ${release.version}.`);
 }
 if (import.meta.main) {
   await run(() => releasePullRequest());
 }
 export {
   batch,
-  enableAutoMerge,
+  changedFiles,
   nextVersion,
-  openOrUpdate,
-  parseAuthor,
-  push,
+  openedFrom,
   releasePullRequest
 };

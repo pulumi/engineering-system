@@ -17,7 +17,4 @@ jobs:
     uses: ./.github/workflows/changie-release-pr.yml
     permissions:
       contents: read
-    with:
-      auto-merge: ""
-    secrets:
-      token: ${{ secrets.PULUMI_BOT_TOKEN }}
+      id-token: write
