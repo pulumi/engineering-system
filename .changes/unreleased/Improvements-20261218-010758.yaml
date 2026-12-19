@@ -1,3 +1,0 @@
-kind: Improvements
-body: Add the `changie-release-pr` workflow, which batches pending changelog entries into a pull request that releases them
-time: 2026-12-18T01:07:58.357014033-06:00
