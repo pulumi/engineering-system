@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getBotToken, postToBot } from "../lib/bot.ts";
+import { BotAnswer, getBotToken, postToBot } from "../lib/bot.ts";
 import { reply, stubHttp } from "./stub.ts";
 
 test("getBotToken explains a job without id-token: write", async () => {
@@ -20,9 +20,16 @@ test("postToBot sends JSON with the token, keeping the base URL's path", async (
   ]);
 });
 
-test("postToBot reports pulumi-bot's message on an unexpected status", async () => {
-  const http = stubHttp(reply(403, { message: "not allowed here" }));
-  await assert.rejects(postToBot("https://bot.example", "t", "/x", {}, { expect: 200 }, http), /answered 403: not allowed here/);
+test("postToBot reports pulumi-bot's status, message and answer on an unexpected status", async () => {
+  const http = stubHttp(reply(409, { message: "waiting on lint", pending: ["lint"] }));
+  await assert.rejects(postToBot("https://bot.example", "t", "/x", {}, { expect: 200 }, http), (e: unknown) => {
+    assert.ok(e instanceof BotAnswer);
+    assert.equal(e.status, 409);
+    assert.equal(e.message, "pulumi-bot answered 409: waiting on lint");
+    assert.deepEqual(e.body, { message: "waiting on lint", pending: ["lint"] });
+    return true;
+  });
+  await assert.rejects(postToBot("https://bot.example", "t", "/x", {}, { expect: 200 }, stubHttp({ status: 502, retryAfter: undefined, body: "Bad Gateway" })), /answered 502: Bad Gateway/);
 });
 
 test("postToBot sends once unless told it may retry", async () => {

@@ -42,7 +42,7 @@ const toBot = () => received.filter((r) => !r.path.startsWith("/oidc"));
 const sha = "0123456789abcdef0123456789abcdef01234567";
 
 test("approve-pr gets a token, posts the approval and records it in the summary", async () => {
-  const result = await runAction("approve-pr", { "pull-request": "7", commit: sha, url: bot.url });
+  const result = await runAction("approve-pr", { "pull-request": "7", commit: sha, "wait-minutes": "0", url: bot.url });
   assert.equal(result.code, 0, result.stdout);
   assert.match(result.stdout, new RegExp(`::add-mask::${stubOidcToken}`));
   assert.equal(received[0]?.authorization, "Bearer request-token");
