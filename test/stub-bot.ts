@@ -40,6 +40,9 @@ function respond(path: string, body: unknown): [number, unknown] {
   if (path === "/pull-requests/approvals") {
     return [200, {}];
   }
+  if (path === "/repository-dispatches") {
+    return [202, { accepted: true, targets: ["pulumi/one", "pulumi/two"] }];
+  }
   if (path === "/slack/messages") {
     const channel = (body as { channel?: string } | null)?.channel;
     return channel === forbiddenChannel ? [403, { message: "not allowed to post there" }] : [202, {}];

@@ -52,6 +52,15 @@ test("approve-pr gets a token, posts the approval and records it in the summary"
   assert.match(result.summary, /approved #7 at 0123456/);
 });
 
+test("repository-dispatch posts the event and records where it went", async () => {
+  const result = await runAction("repository-dispatch", { event: "released", payload: '{"version": "1.2.3"}', url: bot.url });
+  assert.equal(result.code, 0, result.stdout);
+  assert.deepEqual(toBot(), [
+    { path: "/repository-dispatches", authorization: `Bearer ${stubOidcToken}`, body: { event: "released", payload: { version: "1.2.3" } } },
+  ]);
+  assert.match(result.summary, /queued released for pulumi\/one, pulumi\/two/);
+});
+
 test("slack-message posts the message", async () => {
   const result = await runAction("slack-message", { channel: "C1", text: "hi", ping: "oncall", url: bot.url });
   assert.equal(result.code, 0, result.stdout);
