@@ -2,6 +2,12 @@
 
 Each release of the actions and workflows in this repository. Pin a release by its full commit SHA.
 
+## v1.3.0 - 2026-12-23
+
+### Improvements
+
+- Add `repository-dispatch`, which sends an event to the repositories pulumi-bot lists for it
+
 ## v1.2.0 - 2026-12-19
 
 ### Improvements
