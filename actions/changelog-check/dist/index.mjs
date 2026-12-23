@@ -20379,6 +20379,15 @@ function describe(e) {
 }
 
 // lib/github.ts
+var GitHubError = class extends Error {
+  status;
+  body;
+  constructor(status, target, body) {
+    super(`GitHub answered ${status} for ${target}: ${body}`);
+    this.status = status;
+    this.body = body;
+  }
+};
 function gitHubClient(token, apiUrl = process.env.GITHUB_API_URL ?? "https://api.github.com", deps) {
   const base = apiUrl.replace(/\/+$/, "");
   const headers = (accept) => ({ Authorization: `Bearer ${token}`, Accept: accept });
@@ -20389,18 +20398,20 @@ function gitHubClient(token, apiUrl = process.env.GITHUB_API_URL ?? "https://api
         return void 0;
       }
       if (response.status !== 200) {
-        throw new Error(`GitHub answered ${response.status} for ${path}: ${response.body}`);
+        throw new GitHubError(response.status, path, response.body);
       }
       return response.body;
     },
     async send(method, path, body) {
+      const hasBody = body !== void 0;
+      const requestHeaders = hasBody ? { ...headers("application/vnd.github+json"), "Content-Type": "application/json" } : headers("application/vnd.github+json");
       const response = await sendWithRetry(
-        { method, url: base + path, headers: { ...headers("application/vnd.github+json"), "Content-Type": "application/json" }, body: JSON.stringify(body) },
+        { method, url: base + path, headers: requestHeaders, body: hasBody ? JSON.stringify(body) : null },
         defaultRetry,
         deps
       );
       if (response.status < 200 || response.status > 299) {
-        throw new Error(`GitHub answered ${response.status} for ${method} ${path}: ${response.body}`);
+        throw new GitHubError(response.status, `${method} ${path}`, response.body);
       }
       return response.body === "" ? void 0 : JSON.parse(response.body);
     }

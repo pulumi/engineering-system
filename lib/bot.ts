@@ -15,11 +15,13 @@ export async function getBotToken(env: Record<string, string | undefined> = proc
 export class BotAnswer extends Error {
   readonly status: number;
   readonly body: unknown;
+  readonly retryAfter?: string;
 
-  constructor(status: number, body: unknown) {
+  constructor(status: number, body: unknown, retryAfter?: string) {
     super(`pulumi-bot answered ${status}: ${messageOf(body)}`);
     this.status = status;
     this.body = body;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -53,7 +55,7 @@ export async function postToBot(
   );
   const answer = parsed(response.body);
   if (response.status !== options.expect) {
-    throw new BotAnswer(response.status, answer ?? response.body);
+    throw new BotAnswer(response.status, answer ?? response.body, response.retryAfter);
   }
   return answer;
 }

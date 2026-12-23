@@ -1,0 +1,67 @@
+name: release by PR label
+description: >-
+  Marks pull requests for release with `needs-release/*` labels, triggers
+  releases through pulumi-bot when marked commits build, and cleans up release
+  labels after a release. Jobs that trigger a release need
+  `permissions: id-token: write`.
+inputs:
+  command:
+    description: >-
+      Command to run: `should-release`, `release-if-needed`, or
+      `clean-up-release-labels`.
+    required: true
+  repo:
+    description: Repository to operate on, in `owner/name` format.
+    required: false
+    default: ${{ github.repository }}
+  pr:
+    description: Pull request number. Required for `should-release`.
+    required: false
+    default: ""
+  version:
+    description: >-
+      Release version (`major`, `minor`, `patch`, or `vX.Y.Z`). Required for
+      `should-release`.
+    required: false
+    default: ""
+  commit:
+    description: >-
+      Full SHA-1 or SHA-256 commit hash. Required for `release-if-needed` and
+      `clean-up-release-labels`.
+    required: false
+    default: ""
+  slack-channel:
+    description: Optional Slack channel ID for release notifications.
+    required: false
+    default: ""
+  workflow:
+    description: >-
+      Workflow name or file on the default branch whose latest successful run
+      verifies a commit for `should-release`. Defaults to the repository's
+      default branch name.
+    required: false
+    default: ""
+  github-token:
+    description: >-
+      Token that can read pull requests, commits, and workflow runs, and manage
+      labels.
+    required: false
+    default: ${{ github.token }}
+  github-api-url:
+    description: GitHub REST API base URL.
+    required: false
+    default: ${{ github.api_url }}
+  url:
+    description: pulumi-bot's address.
+    required: false
+    default: https://devops-bot.corptron9000.pulumi.com
+outputs:
+  tag:
+    description: Release tag created by pulumi-bot, or empty when no release was triggered.
+  commit:
+    description: Tagged commit SHA, or empty when no release was triggered.
+  actions-url:
+    description: Actions URL returned by pulumi-bot, or empty when no release was triggered.
+runs:
+  using: node24
+  main: dist/index.mjs

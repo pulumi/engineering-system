@@ -47,6 +47,23 @@ function respond(path: string, body: unknown): [number, unknown] {
     const channel = (body as { channel?: string } | null)?.channel;
     return channel === forbiddenChannel ? [403, { message: "not allowed to post there" }] : [202, {}];
   }
+  if (path === "/releases") {
+    const { repo = "example", version = "patch", commit } = (body as { repo?: string; version?: string; commit?: string } | null) ?? {};
+    const tag = version.startsWith("v") ? version : "v1.0.0";
+    return [
+      200,
+      {
+        repo: `pulumi/${repo}`,
+        tag,
+        commit: commit ?? "0123456789abcdef0123456789abcdef01234567",
+        actionsUrl: `https://github.com/pulumi/${repo}/actions`,
+        dryRun: false,
+      },
+    ];
+  }
+  if (/^\/repos\/[^/]+\/[^/]+\/commits\/[^/]+\/pulls$/.test(url.pathname)) {
+    return [200, [{ number: 42, state: "closed", merged_at: "2026-01-01T00:00:00Z", labels: [{ name: "needs-release/minor" }] }]];
+  }
   return [404, { message: `no route ${path}` }];
 }
 
