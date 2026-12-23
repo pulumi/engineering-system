@@ -1,3 +1,0 @@
-kind: Improvements
-body: Add `repository-dispatch`, which sends an event to the repositories pulumi-bot lists for it
-time: 2026-12-21T22:04:37.36839287-06:00
