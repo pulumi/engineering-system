@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { approvalFromInputs, waitFromInputs } from "../actions/approve-pr/main.ts";
+import { dispatchFromInputs } from "../actions/repository-dispatch/main.ts";
 import { messageFromInputs, retryFor } from "../actions/slack-message/main.ts";
 import type { GetInput } from "../lib/run.ts";
 
@@ -34,6 +35,18 @@ test("approve-pr refuses a malformed number or commit", () => {
   assert.throws(() => approvalFromInputs(inputs({ "pull-request": "#42", commit: sha })), /pull-request must be/);
   assert.throws(() => approvalFromInputs(inputs({ "pull-request": "42", commit: "abc123" })), /full SHA-1 or SHA-256/);
   assert.throws(() => approvalFromInputs(inputs({ "pull-request": "42", commit: `${sha}0` })), /full SHA-1 or SHA-256/);
+});
+
+test("repository-dispatch sends the event and its payload", () => {
+  assert.deepEqual(dispatchFromInputs(inputs({ event: "released", payload: '{"version": "1.2.3"}' })), { event: "released", payload: { version: "1.2.3" } });
+  assert.deepEqual(dispatchFromInputs(inputs({ event: "released", payload: "{}" })), { event: "released", payload: {} });
+});
+
+test("repository-dispatch refuses a missing event or a payload that isn't a JSON object", () => {
+  assert.throws(() => dispatchFromInputs(inputs({ payload: "{}" })), /required.*event/);
+  for (const bad of ["", "version=1.2.3", '"1.2.3"', "[]", "null"]) {
+    assert.throws(() => dispatchFromInputs(inputs({ event: "released", payload: bad })), /payload must be a JSON object/, bad);
+  }
 });
 
 test("slack-message sends only the inputs that were given, keeping the text's whitespace", () => {

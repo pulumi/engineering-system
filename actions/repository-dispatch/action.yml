@@ -1,0 +1,25 @@
+name: pulumi-bot repository dispatch
+description: >-
+  Sends a repository_dispatch event to the repositories pulumi-bot lists for it.
+  Works only for workflows, events and payloads that pulumi-bot is set up to
+  send. The job needs `permissions: id-token: write`.
+inputs:
+  event:
+    description: >-
+      The event's type, such as `cli-released`, `docs-changed` or
+      `upgrade-dependency`. Receiving workflows name it under
+      `repository_dispatch` `types`.
+    required: true
+  payload:
+    description: >-
+      A JSON object, such as `{"version": "v1.2.3"}`, which receiving
+      workflows read as `github.event.client_payload`.
+    required: false
+    default: "{}"
+  url:
+    description: pulumi-bot's address.
+    required: false
+    default: https://devops-bot.corptron9000.pulumi.com
+runs:
+  using: node24
+  main: dist/index.mjs
