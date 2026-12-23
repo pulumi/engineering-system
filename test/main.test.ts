@@ -31,10 +31,15 @@ async function runAction(action: string, inputs: Record<string, string>, { oidc 
   received.length = 0;
   try {
     const { stdout } = await promisify(execFile)(process.execPath, [main], { env });
-    return { code: 0, stdout, summary: readFileSync(files.GITHUB_STEP_SUMMARY, "utf8") };
+    return {
+      code: 0,
+      stdout,
+      output: readFileSync(files.GITHUB_OUTPUT, "utf8"),
+      summary: readFileSync(files.GITHUB_STEP_SUMMARY, "utf8"),
+    };
   } catch (e) {
     const { code, stdout } = e as { code: number; stdout: string };
-    return { code, stdout, summary: "" };
+    return { code, stdout, output: "", summary: "" };
   }
 }
 
@@ -78,4 +83,32 @@ test("without OIDC, the step explains the missing permission", async () => {
   assert.equal(result.code, 1);
   assert.match(result.stdout, /::error::.*id-token: write/);
   assert.deepEqual(received, []);
+});
+
+test("release-by-pr-label posts to /releases with OIDC and sets outputs", async () => {
+  const result = await runAction("release-by-pr-label", {
+    command: "release-if-needed",
+    repo: "pulumi/pulumi-aws",
+    commit: sha,
+    "slack-channel": "C0123456789",
+    "github-token": "ghs_test",
+    "github-api-url": bot.url,
+    url: bot.url,
+  });
+  assert.equal(result.code, 0, result.stdout);
+  assert.match(result.stdout, new RegExp(`::add-mask::${stubOidcToken}`));
+  assert.deepEqual(
+    toBot().filter((r) => r.path === "/releases"),
+    [
+      {
+        path: "/releases",
+        authorization: `Bearer ${stubOidcToken}`,
+        body: { repo: "pulumi-aws", version: "minor", commit: sha, channel: "C0123456789" },
+      },
+    ],
+  );
+  assert.match(result.output, /tag<<[^\n]+\nv1\.0\.0/);
+  assert.match(result.output, new RegExp(`commit<<[^\\n]+\\n${sha}`));
+  assert.match(result.output, /actions-url<<[^\n]+\nhttps:\/\/github\.com\/pulumi\/pulumi-aws\/actions/);
+  assert.match(result.summary, /tagged v1\.0\.0 at 0123456/);
 });

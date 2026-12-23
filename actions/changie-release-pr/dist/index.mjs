@@ -20604,10 +20604,12 @@ async function getBotToken(env = process.env) {
 var BotAnswer = class extends Error {
   status;
   body;
-  constructor(status, body) {
+  retryAfter;
+  constructor(status, body, retryAfter) {
     super(`pulumi-bot answered ${status}: ${messageOf(body)}`);
     this.status = status;
     this.body = body;
+    this.retryAfter = retryAfter;
   }
 };
 async function postToBot(baseUrl, token, path, body, options, deps) {
@@ -20627,7 +20629,7 @@ async function postToBot(baseUrl, token, path, body, options, deps) {
   );
   const answer = parsed(response.body);
   if (response.status !== options.expect) {
-    throw new BotAnswer(response.status, answer ?? response.body);
+    throw new BotAnswer(response.status, answer ?? response.body, response.retryAfter);
   }
   return answer;
 }

@@ -1,0 +1,61 @@
+name: test release-by-pr-label
+
+# Runs release-by-pr-label as a caller would, with a real OIDC token, against a stub pulumi-bot.
+on:
+  pull_request:
+    paths:
+      - actions/release-by-pr-label/**
+      - .github/actions/stub-bot/**
+      - .github/workflows/test-release-by-pr-label.yml
+      - test/stub-bot.ts
+
+permissions: {}
+
+concurrency:
+  group: test-release-by-pr-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  release-by-pr-label:
+    # GitHub gives a pull request from a fork no OIDC token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: stub
+        uses: ./.github/actions/stub-bot
+
+      - id: release
+        uses: ./actions/release-by-pr-label
+        with:
+          command: release-if-needed
+          repo: pulumi/pulumi-aws
+          commit: ${{ github.sha }}
+          slack-channel: C0123456789
+          github-api-url: ${{ steps.stub.outputs.url }}
+          url: ${{ steps.stub.outputs.url }}
+
+      - name: Check what the stub received
+        env:
+          LOG: ${{ steps.stub.outputs.log }}
+          SHA: ${{ github.sha }}
+          TAG: ${{ steps.release.outputs.tag }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+          ACTIONS_URL: ${{ steps.release.outputs.actions-url }}
+        run: |
+          set -euo pipefail
+          jq -c '.authorization |= (.[:10] + "…")' "$LOG"
+          [ "$TAG" = v1.0.0 ] || { echo "::error::Unexpected tag output: $TAG"; exit 1; }
+          [ "$COMMIT" = "$SHA" ] || { echo "::error::Unexpected commit output: $COMMIT"; exit 1; }
+          [ "$ACTIONS_URL" = "https://github.com/pulumi/pulumi-aws/actions" ] || { echo "::error::Unexpected actions-url output: $ACTIONS_URL"; exit 1; }
+          jq -se --arg sha "$SHA" '
+            map(select(.path == "/releases")) |
+            length == 1
+            and (.[0].authorization | startswith("Bearer ey"))
+            and .[0].body == {repo: "pulumi-aws", version: "minor", commit: $sha, channel: "C0123456789"}' "$LOG"
