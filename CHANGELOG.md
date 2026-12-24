@@ -2,6 +2,12 @@
 
 Each release of the actions and workflows in this repository. Pin a release by its full commit SHA.
 
+## v1.4.0 - 2026-12-24
+
+### Improvements
+
+- Add `release-by-pr-label`, which marks pull requests for release with labels, triggers releases through pulumi-bot, and cleans up release labels after a release
+
 ## v1.3.0 - 2026-12-23
 
 ### Improvements

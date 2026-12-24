@@ -1,3 +1,0 @@
-kind: Improvements
-body: Add `release-by-pr-label`, which marks pull requests for release with labels, triggers releases through pulumi-bot, and cleans up release labels after a release
-time: 2026-12-23T12:47:31.137961-05:00
