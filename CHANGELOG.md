@@ -2,6 +2,14 @@
 
 Each release of the actions and workflows in this repository. Pin a release by its full commit SHA.
 
+## v1.4.1 - 2026-12-29
+
+### Dependencies
+
+- Upgrade `@types/node` to 24.19.5
+- Upgrade `typescript` to 7.1.2
+- Upgrade `jdx/mise-action` to v5.7.0
+
 ## v1.4.0 - 2026-12-24
 
 ### Improvements
