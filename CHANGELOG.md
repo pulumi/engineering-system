@@ -2,6 +2,12 @@
 
 Each release of the actions and workflows in this repository. Pin a release by its full commit SHA.
 
+## v1.6.0 - 2026-12-30
+
+### Improvements
+
+- Run the `run-for-renovate` and `renovate-build` command without the job's OIDC variables
+
 ## v1.5.0 - 2026-12-30
 
 ### Improvements
