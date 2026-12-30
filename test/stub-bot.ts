@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -39,6 +40,16 @@ function respond(path: string, body: unknown): [number, unknown] {
   }
   if (path === "/pull-requests/approvals") {
     return [200, {}];
+  }
+  if (path === "/renovate/tokens") {
+    return [200, { token: "stub-push-token", expiresAt: "2026-01-01T01:00:00Z" }];
+  }
+  const base = /^\/repos\/[^/]+\/[^/]+\/compare\/([0-9a-f]+)\.\.\./.exec(path)?.[1];
+  if (base) {
+    return [200, { merge_base_commit: { sha: base } }];
+  }
+  if (/^\/repos\/[^/]+\/[^/]+\/git\/(blobs|trees|commits|refs\/heads\/.+)$/.test(path)) {
+    return [201, { sha: createHash("sha1").update(path).digest("hex") }];
   }
   if (path === "/repository-dispatches") {
     return [202, { accepted: true, targets: ["pulumi/one", "pulumi/two"] }];

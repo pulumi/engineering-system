@@ -1,0 +1,26 @@
+name: Run for Renovate
+description: >-
+  Keeps generated files up to date in Renovate's pull requests, when generating
+  them needs your own CI runner's tools, access or compute. Requires a checkout,
+  the command's tools, `permissions: id-token: write` and `contents: read`, and
+  a repository that pulumi-bot is set up for.
+inputs:
+  command:
+    description: The command to run, in Bash.
+    required: false
+    default: make renovate
+  github-token:
+    description: A token that can read the repository.
+    required: false
+    default: ${{ github.token }}
+  github-api-url:
+    description: GitHub's API address.
+    required: false
+    default: ${{ github.api_url }}
+  url:
+    description: pulumi-bot's address.
+    required: false
+    default: https://devops-bot.corptron9000.pulumi.com
+runs:
+  using: node24
+  main: dist/index.mjs

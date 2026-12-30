@@ -1,0 +1,61 @@
+name: test run-for-renovate
+
+# Runs run-for-renovate as a caller would, with a real OIDC token, against a stub pulumi-bot and
+# GitHub API.
+on:
+  pull_request:
+    paths:
+      - actions/run-for-renovate/**
+      - .github/actions/stub-bot/**
+      - .github/workflows/test-run-for-renovate.yml
+      - test/stub-bot.ts
+
+permissions: {}
+
+concurrency:
+  group: test-run-for-renovate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  run-for-renovate:
+    # GitHub gives a pull request from a fork no OIDC token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: stub
+        uses: ./.github/actions/stub-bot
+
+      # The runner rewrites the event before each action, so run this one's bundle with an event of our own.
+      - name: Run as if on a Renovate pull request
+        env:
+          STUB: ${{ steps.stub.outputs.url }}
+        run: |
+          set -euo pipefail
+          jq '.pull_request.head.ref = "renovate/example"' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/event.json"
+          env GITHUB_EVENT_PATH="$RUNNER_TEMP/event.json" \
+            INPUT_COMMAND="echo generated > generated.txt" \
+            INPUT_GITHUB-TOKEN=stub \
+            INPUT_GITHUB-API-URL="$STUB" \
+            INPUT_URL="$STUB" \
+            node actions/run-for-renovate/dist/index.mjs
+
+      - name: Check what the stub received
+        env:
+          LOG: ${{ steps.stub.outputs.log }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          jq -c '.authorization |= (.[:10] + "…")' "$LOG"
+          jq -se '
+            map(select(.path | contains("/git/")))
+            | length == 4
+            and (.[1].body.tree | map(.path)) == ["generated.txt"]
+            and .[2].body.message == "Run echo generated > generated.txt"
+            and .[2].body.parents == [env.HEAD]' "$LOG"
