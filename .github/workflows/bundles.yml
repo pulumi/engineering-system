@@ -4,16 +4,6 @@ name: bundles
 # fails if they differ from the source.
 on:
   pull_request:
-    paths:
-      - actions/**
-      - lib/**
-      - scripts/**
-      - test/**
-      - package.json
-      - package-lock.json
-      - tsconfig.json
-      - mise.toml
-      - .github/workflows/bundles.yml
 
 permissions: {}
 

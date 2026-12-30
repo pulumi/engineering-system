@@ -20698,8 +20698,9 @@ async function runCommand(command, repo, pull, github) {
   git("fetch", "--quiet", "--depth=1", "origin", start.sha);
   const before = snapshot();
   git("reset", "--quiet", "--soft", start.sha);
+  const { ACTIONS_ID_TOKEN_REQUEST_URL: _url, ACTIONS_ID_TOKEN_REQUEST_TOKEN: _token, ...env } = process.env;
   try {
-    execFileSync("bash", ["-eo", "pipefail", "-c", command], { stdio: "inherit" });
+    execFileSync("bash", ["-eo", "pipefail", "-c", command], { stdio: "inherit", env });
   } finally {
     git("reset", "--quiet", "--soft", pull.head.sha);
   }
@@ -20736,6 +20737,13 @@ async function commit(message, changes, repo, pull, github) {
   const commit2 = await create("commits", { message, tree: await create("trees", { base_tree: base, tree }), parents: [pull.head.sha] });
   await github.send("PATCH", `${repo}/git/refs/heads/${branch}`, { sha: commit2, force: false });
 }
+async function revoke(github) {
+  try {
+    await github.send("DELETE", "/installation/token");
+  } catch (e) {
+    warning(`Couldn't revoke the push token: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
 async function runForRenovate() {
   const { pull_request: pull } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
   if (!pull) {
@@ -20763,7 +20771,12 @@ async function runForRenovate() {
     return;
   }
   const paths = changes.map(({ path }) => path).join("\n");
-  await commit(message, changes, repo, pull, gitHubClient(await getPushToken(paths), api));
+  const pusher = gitHubClient(await getPushToken(paths), api);
+  try {
+    await commit(message, changes, repo, pull, pusher);
+  } finally {
+    await revoke(pusher);
+  }
   info(`Added to ${pull.head.ref}:
 ${paths}`);
 }
