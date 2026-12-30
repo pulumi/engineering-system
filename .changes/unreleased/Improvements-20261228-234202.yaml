@@ -1,3 +1,0 @@
-kind: Improvements
-body: Add a `renovate-build` workflow and a `run-for-renovate` action, so Renovate's updates can include files generated on your own CI runners
-time: 2026-12-28T23:42:02.491229471-06:00
