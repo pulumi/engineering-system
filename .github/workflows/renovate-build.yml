@@ -1,0 +1,45 @@
+name: renovate build
+
+# Runs a command on each Renovate update and adds what it changes to the pull request. Tools come
+# from the repository's mise configuration. Call it from a workflow that pull requests start; it's
+# skipped on ones that aren't Renovate's. If the command needs more than mise sets up, use the
+# run-for-renovate action in a workflow of your own instead.
+# Callers grant `contents: read` and `id-token: write`.
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: The command to run, in Bash.
+        type: string
+        default: make renovate
+      runs-on:
+        description: The runner label to use, such as a self-hosted pool.
+        type: string
+        default: ubuntu-latest
+      timeout-minutes:
+        description: How long the job can take.
+        type: number
+        default: 30
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    if: startsWith(github.head_ref, 'renovate/')
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      # run-for-renovate fetches with the login this leaves, which can only read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+
+      - uses: $/actions/run-for-renovate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          command: ${{ inputs.command }}
