@@ -20,3 +20,10 @@ jobs:
     uses: ./.github/workflows/lint-zizmor.yml
     permissions:
       contents: read
+  renovate-build:
+    uses: ./.github/workflows/renovate-build.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      command: make bundles

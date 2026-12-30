@@ -18,7 +18,7 @@ export function startStubBot(port: number, onRequest: (r: Received) => void): Pr
     req.on("end", () => {
       const body: unknown = JSON.parse(raw || "null");
       onRequest({ path: req.url ?? "", authorization: req.headers.authorization, body });
-      const [status, answer] = respond(req.url ?? "", body);
+      const [status, answer] = respond(req.method ?? "", req.url ?? "", body);
       res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(answer));
     });
   });
@@ -32,7 +32,7 @@ export function startStubBot(port: number, onRequest: (r: Received) => void): Pr
 
 export const stubOidcToken = "stub-oidc-token";
 
-function respond(path: string, body: unknown): [number, unknown] {
+function respond(method: string, path: string, body: unknown): [number, unknown] {
   const url = new URL(path, "http://stub");
   if (url.pathname === "/oidc") {
     // Must match audience in lib/bot.ts; the stub runs without node_modules, so it can't import it.
@@ -43,6 +43,12 @@ function respond(path: string, body: unknown): [number, unknown] {
   }
   if (path === "/renovate/tokens") {
     return [200, { token: "stub-push-token", expiresAt: "2026-01-01T01:00:00Z" }];
+  }
+  if (method === "DELETE" && path === "/installation/token") {
+    return [204, null];
+  }
+  if (path.endsWith("/git/refs/heads/renovate/moved")) {
+    return [422, { message: "Update is not a fast forward" }];
   }
   const base = /^\/repos\/[^/]+\/[^/]+\/compare\/([0-9a-f]+)\.\.\./.exec(path)?.[1];
   if (base) {

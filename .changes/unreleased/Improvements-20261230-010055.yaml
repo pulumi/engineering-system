@@ -1,0 +1,3 @@
+kind: Improvements
+body: Run the `run-for-renovate` and `renovate-build` command without the job's OIDC variables
+time: 2026-12-30T01:00:55.83318063-06:00

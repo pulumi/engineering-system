@@ -1,6 +1,10 @@
 # engineering-system
 
 [![release](https://github.com/pulumi/engineering-system/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/pulumi/engineering-system/actions/workflows/release.yml)
+[![approve-pr](https://github.com/pulumi/engineering-system/actions/workflows/test-approve-pr.yml/badge.svg)](https://github.com/pulumi/engineering-system/actions/workflows/test-approve-pr.yml)
+[![release-by-pr-label](https://github.com/pulumi/engineering-system/actions/workflows/test-release-by-pr-label.yml/badge.svg)](https://github.com/pulumi/engineering-system/actions/workflows/test-release-by-pr-label.yml)
+[![run-for-renovate](https://github.com/pulumi/engineering-system/actions/workflows/test-run-for-renovate.yml/badge.svg)](https://github.com/pulumi/engineering-system/actions/workflows/test-run-for-renovate.yml)
+[![slack-message](https://github.com/pulumi/engineering-system/actions/workflows/test-slack-message.yml/badge.svg)](https://github.com/pulumi/engineering-system/actions/workflows/test-slack-message.yml)
 
 Actions, workflows and other tooling that Pulumi's repositories share, maintained by the Engineering System team. Not
 supported for outside use.
@@ -28,8 +32,8 @@ Never resolve a conflict in a `dist/` file by hand: resolve the source, take eit
 git checkout --theirs -- 'actions/*/dist' && npm run build && git add actions
 ```
 
-Each action has its own `test-<action>` workflow, which runs it on a runner against a stub pulumi-bot, and the
-`bundles` workflow checks the TypeScript and the bundles. They run only on pull requests that touch what they check.
+The `bundles` workflow checks the TypeScript and the bundles on every pull request. Some actions also have a
+`test-<action>` workflow, which runs them on a runner against a stub pulumi-bot when a pull request touches them.
 
 ## Releasing
 
@@ -39,3 +43,10 @@ updates the one already open. Run it by hand to release sooner. Merging the pull
 publishes its release.
 
 Renovate's pull requests add their own Dependencies entries.
+
+## Renovate updates
+
+This repository uses its own [`renovate-build`](.github/workflows/renovate-build.yml) workflow. When Renovate opens a
+pull request, the `renovate-build` job in [`pull-request.yml`](.github/workflows/pull-request.yml) runs `make bundles`
+and adds any rebuilt bundles to it. To do the same in your repository, copy that job, pin the workflow to a release, and
+set `command` to whatever regenerates your files.

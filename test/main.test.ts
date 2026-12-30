@@ -170,6 +170,30 @@ test("run-for-renovate commits what the command changed", async () => {
   assert.equal(git("rev-parse", "HEAD"), head);
 });
 
+test("run-for-renovate revokes its push token once the files are added", async () => {
+  const { runCommand } = renovateCheckout();
+  const result = await runCommand("touch made.txt");
+  assert.equal(result.code, 0, result.stdout);
+  assert.deepEqual(received.at(-1), { path: "/installation/token", authorization: "Bearer stub-push-token", body: null });
+  assert.doesNotMatch(result.stdout, /::warning::/);
+});
+
+test("run-for-renovate revokes its push token when it can't add the files", async () => {
+  const { runCommand } = renovateCheckout({ ref: "renovate/moved" });
+  const result = await runCommand("touch made.txt");
+  assert.equal(result.code, 1);
+  assert.match(result.stdout, /::error::GitHub answered 422/);
+  assert.equal(received.at(-1)?.path, "/installation/token");
+  assert.doesNotMatch(result.stdout, /::warning::/);
+});
+
+test("run-for-renovate keeps the job's OIDC variables from the command", async () => {
+  const { runCommand } = renovateCheckout();
+  const result = await runCommand("env | grep ^ACTIONS_ID_TOKEN || touch made.txt");
+  assert.equal(result.code, 0, result.stdout);
+  assert.equal((toRepo()[1]?.body as { tree: { path: string }[] }).tree[0]?.path, "made.txt");
+});
+
 test("run-for-renovate adds nothing when the command changes nothing", async () => {
   const { runCommand } = renovateCheckout();
   const result = await runCommand("true");
