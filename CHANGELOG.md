@@ -2,6 +2,12 @@
 
 Each release of the actions and workflows in this repository. Pin a release by its full commit SHA.
 
+## v1.6.1 - 2027-01-01
+
+### Dependencies
+
+- Upgrade `jdx/mise-action` to v5.8.0
+
 ## v1.6.0 - 2026-12-30
 
 ### Improvements
